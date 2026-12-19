@@ -41,6 +41,20 @@ dotnet build samples/SampleApp      # サンプルで実際の警告を確認
 dotnet pack src/Ritsu.Analyzers -c Release -o ./nupkg
 ```
 
+## リリース
+
+`v0.1.0` のようなタグを push すると、GitHub Actions（`.github/workflows/release.yml`）がテスト・pack を行い、nuget.org に公開する。
+API キーは保存せず、nuget.org の Trusted Publishing で実行ごとに一時キーを発行する。
+
+```bash
+# Ritsu.Analyzers.csproj の <Version> を上げてコミットしてから
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+前提: nuget.org に `ryuchan00/Ritsu` の `release.yml` を許可する Trusted Publishing ポリシーがあり、
+リポジトリシークレット `NUGET_USER` に nuget.org のユーザー名が入っていること。
+
 ## ルールの追加手順
 
 1. `DiagnosticIds.cs` に ID を追加する（例: `TIME005`）。
