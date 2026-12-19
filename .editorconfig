@@ -4,7 +4,7 @@ root = true
 indent_style = space
 indent_size = 4
 
-# Ritsu のルールごとの重大度（none / suggestion / warning / error）
+# Severity of each Ritsu rule (none / suggestion / warning / error)
 dotnet_diagnostic.TIME001.severity = warning
 dotnet_diagnostic.TIME002.severity = warning
 dotnet_diagnostic.TIME003.severity = warning

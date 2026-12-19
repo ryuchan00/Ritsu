@@ -6,7 +6,7 @@ namespace Ritsu.Analyzers.Tests;
 public class HardcodedTimeAnalyzerTests
 {
     [Fact]
-    public Task リテラルでDateTimeを生成すると検出する() => V.VerifyAsync("""
+    public Task Reports_DateTime_built_from_literals() => V.VerifyAsync("""
         using System;
         class C
         {
@@ -15,7 +15,7 @@ public class HardcodedTimeAnalyzerTests
         """);
 
     [Fact]
-    public Task constで時刻を組み立てても検出する() => V.VerifyAsync("""
+    public Task Reports_time_built_from_const_fields() => V.VerifyAsync("""
         using System;
         class C
         {
@@ -25,7 +25,7 @@ public class HardcodedTimeAnalyzerTests
         """);
 
     [Fact]
-    public Task static_readonlyとtarget_typed_newでも検出する() => V.VerifyAsync("""
+    public Task Reports_static_readonly_and_target_typed_new() => V.VerifyAsync("""
         using System;
         class C
         {
@@ -36,7 +36,7 @@ public class HardcodedTimeAnalyzerTests
         """);
 
     [Fact]
-    public Task UnixTimeの定数から生成すると検出する() => V.VerifyAsync("""
+    public Task Reports_time_built_from_constant_unix_time() => V.VerifyAsync("""
         using System;
         class C
         {
@@ -45,7 +45,7 @@ public class HardcodedTimeAnalyzerTests
         """);
 
     [Fact]
-    public Task 変数から組み立てた場合は検出しない() => V.VerifyAsync("""
+    public Task Ignores_time_built_from_variables() => V.VerifyAsync("""
         using System;
         class C
         {

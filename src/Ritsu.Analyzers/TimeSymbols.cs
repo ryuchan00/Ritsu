@@ -6,8 +6,8 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Ritsu.Analyzers;
 
 /// <summary>
-/// 時刻関連の型シンボルと、複数ルールで共通の判定をまとめたもの。
-/// コンパイルごとに 1 回だけ作る（RegisterCompilationStartAction 内で生成）。
+/// Date/time type symbols and the checks shared by the TIME rules.
+/// Built once per compilation, inside RegisterCompilationStartAction.
 /// </summary>
 internal sealed class TimeSymbols
 {
@@ -26,7 +26,7 @@ internal sealed class TimeSymbols
     public INamedTypeSymbol? DateTimeOffset { get; }
     public INamedTypeSymbol? TimeSpan { get; }
 
-    /// <summary>「ある時点」を表す型（TimeSpan は期間なので含めない）。</summary>
+    /// <summary>Types that represent a point in time. TimeSpan is a duration, so it is not included.</summary>
     public ImmutableHashSet<ISymbol> PointInTimeTypes { get; }
 
     public TimeSymbols(Compilation compilation)
@@ -52,17 +52,17 @@ internal sealed class TimeSymbols
     public bool IsTimeSpan(ITypeSymbol? type) => SymbolEqualityComparer.Default.Equals(type, TimeSpan);
 
     /// <summary>
-    /// 引数がすべてコンパイル時定数か。リテラル（10）も const フィールド（OpenHour）も
-    /// ConstantValue.HasValue が true になるので、マジックナンバーと名前付き定数を同じ判定で拾える。
+    /// Whether every argument is a compile-time constant. Both a literal (10) and a const field (OpenHour)
+    /// have ConstantValue.HasValue set, so magic numbers and named constants are caught by the same check.
     /// </summary>
     public static bool AllArgumentsConstant(ImmutableArray<IArgumentOperation> args) =>
         args.Length > 0 && args.All(a => a.Value.ConstantValue.HasValue);
 
     /// <summary>
-    /// 時刻型の生成に渡す引数として「定数とみなせる」か。
-    /// 純粋な定数に加え、TimeSpan.Zero のような static readonly フィールドや
-    /// new TimeSpan(9, 0, 0) のような定数でできた値も含める。
-    /// 例: new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero)
+    /// Whether every argument passed to a date/time constructor can be treated as a constant.
+    /// Besides true constants, this includes static readonly fields such as TimeSpan.Zero
+    /// and values built from constants such as new TimeSpan(9, 0, 0).
+    /// Example: new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero)
     /// </summary>
     public bool AllArgumentsConstantLike(ImmutableArray<IArgumentOperation> args) =>
         args.Length > 0 && args.All(a =>
@@ -71,8 +71,8 @@ internal sealed class TimeSymbols
                && IsTimeSpan(f.ContainingType));
 
     /// <summary>
-    /// 「定数でできた時刻・期間」か。比較や加算の相手側の判定に使う。
-    /// 例: 10, new TimeSpan(18, 0, 0), new TimeOnly(9, 30), TimeSpan.FromHours(18)
+    /// Whether the operand is a time or duration made of constants. Used for the other side of a comparison or addition.
+    /// Examples: 10, new TimeSpan(18, 0, 0), new TimeOnly(9, 30), TimeSpan.FromHours(18)
     /// </summary>
     public bool IsConstantTimeValue(IOperation operation)
     {
@@ -96,8 +96,8 @@ internal sealed class TimeSymbols
     }
 
     /// <summary>
-    /// DateTime / DateTimeOffset の Hour・Minute・TimeOfDay・DayOfWeek などの参照なら
-    /// "DateTime.Hour" の形で返す。それ以外は null。
+    /// For a reference to Hour, Minute, TimeOfDay, DayOfWeek and so on of DateTime / DateTimeOffset,
+    /// returns a name such as "DateTime.Hour". Otherwise returns null.
     /// </summary>
     public string? GetTimePart(IOperation operation)
     {
@@ -111,7 +111,7 @@ internal sealed class TimeSymbols
     }
 
     /// <summary>
-    /// 「その日の 0 時」を表す式か。DateTime.Today、xxx.Date が該当する。
+    /// Whether the expression means midnight of a day: DateTime.Today or x.Date.
     /// </summary>
     public bool IsStartOfDay(IOperation operation) =>
         operation.WalkDownConversion() is IPropertyReferenceOperation prop
@@ -121,7 +121,7 @@ internal sealed class TimeSymbols
 
 internal static class OperationExtensions
 {
-    /// <summary>暗黙の型変換（int → long など）を剥がして中身を返す。</summary>
+    /// <summary>Strips implicit conversions (int to long and so on) and returns the operand inside.</summary>
     public static IOperation WalkDownConversion(this IOperation operation)
     {
         while (operation is IConversionOperation { IsImplicit: true } conversion)

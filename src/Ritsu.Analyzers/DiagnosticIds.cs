@@ -1,21 +1,21 @@
 namespace Ritsu.Analyzers;
 
 /// <summary>
-/// 診断 ID の一覧。ルールを追加したらここに足す。
-/// 接頭辞でカテゴリを分ける（TIME = 時刻関連）。
+/// All diagnostic IDs. Add new rules here.
+/// The prefix groups rules by category (TIME = date and time).
 /// </summary>
 public static class DiagnosticIds
 {
-    /// <summary>時刻型を定数で生成している（new DateTime(2022, 2, 2) など）。</summary>
+    /// <summary>A date/time type is built from constants (new DateTime(2022, 2, 2) and so on).</summary>
     public const string HardcodedTime = "TIME001";
 
-    /// <summary>現在時刻の時・分・曜日などを定数と比較している（マスタデータで持つべき値）。</summary>
+    /// <summary>The hour, minute or day of week of a time is compared with a constant.</summary>
     public const string TimeCompareWithLiteral = "TIME002";
 
-    /// <summary>時刻・日付の形をした文字列リテラル（"18:00", "2025/1/1" など）。</summary>
+    /// <summary>A string literal shaped like a date or time ("18:00", "2025/1/1" and so on).</summary>
     public const string TimeStringLiteral = "TIME003";
 
-    /// <summary>「その日の◯時」を定数で組み立てている（DateTime.Today.AddHours(18) など）。</summary>
+    /// <summary>A time of day is built by adding constants to midnight (DateTime.Today.AddHours(18) and so on).</summary>
     public const string TimeOfDayFromConstant = "TIME004";
 }
 

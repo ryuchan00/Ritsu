@@ -7,31 +7,25 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Ritsu.Analyzers.Rules;
 
 /// <summary>
-/// TIME002: 時刻の一部（時・分・秒・曜日・TimeOfDay）を定数と比較している箇所を検出する。
-/// 営業時間・キャンペーン時間など、マスタデータで持つべき値がコードに埋まっている典型パターン。
+/// TIME002: finds a part of a time (hour, minute, second, day of week, TimeOfDay) compared with a constant.
+/// This is the usual shape of business hours or campaign periods that belong in master data.
 ///
-/// 検出する例:
+/// Reported:
 ///   if (DateTime.Now.Hour >= 10) ...
 ///   if (now.TimeOfDay &lt; new TimeSpan(18, 0, 0)) ...
 ///   if (now.DayOfWeek == DayOfWeek.Sunday) ...
 ///   if (now.Hour is >= 10 and &lt; 18) ...
 ///   switch (now.Hour) { case 12: ... }
-///   now.Hour switch { &lt; 12 => "午前", _ => "午後" }
+///   now.Hour switch { &lt; 12 => "AM", _ => "PM" }
 ///
-/// 検出しない例:
+/// Not reported:
 ///   if (now.Hour >= master.OpenHour) ...
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class TimeCompareWithLiteralAnalyzer : DiagnosticAnalyzer
 {
-    public static readonly DiagnosticDescriptor Rule = new(
-        id: DiagnosticIds.TimeCompareWithLiteral,
-        title: "時刻を定数と比較しています",
-        messageFormat: "{0} を定数と比較しています。比較対象の時刻はマスタデータから取得してください",
-        category: Categories.Maintainability,
-        defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true,
-        description: "営業時間や受付期間などの判定に使う時刻は、マスタデータで管理してください。");
+    public static readonly DiagnosticDescriptor Rule =
+        Resources.Descriptor(DiagnosticIds.TimeCompareWithLiteral, Categories.Maintainability, DiagnosticSeverity.Warning);
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 
@@ -95,8 +89,8 @@ public sealed class TimeCompareWithLiteralAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// パターンに定数（12）や比較（>= 10）が含まれるか。
-    /// `now.Hour is int h` のような宣言パターンだけなら false。
+    /// Whether the pattern contains a constant (12) or a relational pattern (>= 10).
+    /// False for a pure declaration pattern such as `now.Hour is int h`.
     /// </summary>
     private static bool HasConstantPattern(IPatternOperation pattern) =>
         pattern.DescendantsAndSelf().Any(o => o is IConstantPatternOperation or IRelationalPatternOperation);

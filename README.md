@@ -1,101 +1,117 @@
-# Ritsu（律）
+# Ritsu (律)
 
-チームの規律をコードに課す C# lint（Roslyn Analyzer）。NuGet パッケージ `Ritsu.Analyzers` として配布する。
-AI や人が書いたコードに、チーム固有の約束を機械的に守らせることを目的にする。
+English | [日本語](README.ja.md)
 
-最初のルール群は「時刻のハードコード」と「マスタデータで持つべき時刻がコードに埋まっている箇所」を検出する。
+Ritsu is a set of custom Roslyn analyzers for C#, distributed as the NuGet package `Ritsu.Analyzers`.
+"Ritsu" (律) is Japanese for "rule" or "discipline". It enforces team conventions on code
+written by people and AI alike, so that the rules hold without relying on review.
 
-## ルール一覧
+The first rule set finds hardcoded times, and times that belong in master data but are embedded in code.
 
-| ID | 内容 | 検出例 |
+## Rules
+
+| ID | What it finds | Examples |
 |---|---|---|
-| TIME001 | 時刻型を定数で生成している | `new DateTime(2022, 2, 2)`、`static readonly DateTime X = new(2025, 1, 1)`、`new TimeOnly(OpenHour, 0)`、`DateTimeOffset.FromUnixTimeSeconds(1735657200)` |
-| TIME002 | 現在時刻の時・分・曜日などを定数と比較している | `now.Hour >= 10`、`now.TimeOfDay < new TimeSpan(18, 0, 0)`、`now.DayOfWeek == DayOfWeek.Sunday`、`now.Hour is >= 10 and < 18`、`switch (now.Hour)` |
-| TIME003 | 時刻・日付の形をした文字列リテラル | `const string X = "18:00"`、`"2025/1/1"`、`"2025-01-01T10:00:00+09:00"`、`"2025年1月1日"`、`"18時30分"` |
-| TIME004 | 「その日の◯時」を定数で組み立てている | `DateTime.Today.AddHours(18)`、`now.Date.Add(TimeSpan.FromHours(9))`、`DateTime.Today + new TimeSpan(18, 0, 0)` |
+| TIME001 | A date/time type built from constants | `new DateTime(2022, 2, 2)`, `static readonly DateTime X = new(2025, 1, 1)`, `new TimeOnly(OpenHour, 0)`, `DateTimeOffset.FromUnixTimeSeconds(1735657200)` |
+| TIME002 | The hour, minute or day of week of a time compared with a constant | `now.Hour >= 10`, `now.TimeOfDay < new TimeSpan(18, 0, 0)`, `now.DayOfWeek == DayOfWeek.Sunday`, `now.Hour is >= 10 and < 18`, `switch (now.Hour)` |
+| TIME003 | A string literal shaped like a date or time | `const string X = "18:00"`, `"2025/1/1"`, `"2025-01-01T10:00:00+09:00"`, `"2025年1月1日"`, `"18時30分"` |
+| TIME004 | A time of day built by adding constants to midnight | `DateTime.Today.AddHours(18)`, `now.Date.Add(TimeSpan.FromHours(9))`, `DateTime.Today + new TimeSpan(18, 0, 0)` |
 
-意図的に検出しないもの（誤検知を避けるため）:
+Not reported, on purpose, to avoid false positives:
 
-- `TimeSpan.FromSeconds(30)` などの期間（タイムアウト・リトライ間隔）
-- `DateTime.Now.AddHours(1)` などの現在時刻からの相対計算
-- `now.ToString("yyyy/MM/dd HH:mm")` などの書式文字列
-- `"16:9"`、`"25:00"`、`"localhost:8080"`、`"開始は 18:00 です"`（文全体が時刻ではない）
+- Durations such as `TimeSpan.FromSeconds(30)` (timeouts, retry intervals)
+- Offsets from the current time such as `DateTime.Now.AddHours(1)`
+- Format strings such as `now.ToString("yyyy/MM/dd HH:mm")`
+- Strings that are not a time as a whole: `"16:9"`, `"25:00"`, `"localhost:8080"`, `"Opens at 18:00"`
 
-## 構成
-
-```
-src/Ritsu.Analyzers/        アナライザー本体（netstandard2.0）
-  DiagnosticIds.cs           診断 ID の一覧
-  TimeSymbols.cs             時刻ルール共通の型シンボルと判定
-  Rules/                     1 ルール 1 クラス
-  AnalyzerReleases.*.md      ルールのリリース管理
-tests/Ritsu.Analyzers.Tests/  xUnit + Microsoft.CodeAnalysis.Testing
-samples/SampleApp/           警告が出ることを目で確認するためのサンプル
-```
-
-## 開発
-
-```bash
-dotnet test                         # ルールのテスト
-dotnet build samples/SampleApp      # サンプルで実際の警告を確認
-dotnet pack src/Ritsu.Analyzers -c Release -o ./nupkg
-```
-
-## リリース
-
-`v0.1.0` のようなタグを push すると、GitHub Actions（`.github/workflows/release.yml`）がテスト・pack を行い、nuget.org に公開する。
-API キーは保存せず、nuget.org の Trusted Publishing で実行ごとに一時キーを発行する。
-
-```bash
-# Ritsu.Analyzers.csproj の <Version> を上げてコミットしてから
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-前提: nuget.org に `ryuchan00/Ritsu` の `release.yml` を許可する Trusted Publishing ポリシーがあり、
-リポジトリシークレット `NUGET_USER` に nuget.org のユーザー名が入っていること。
-
-## ルールの追加手順
-
-1. `DiagnosticIds.cs` に ID を追加する（例: `TIME005`）。
-2. `src/Ritsu.Analyzers/Rules/` にアナライザーのクラスを追加する。
-3. `AnalyzerReleases.Unshipped.md` に 1 行追記する（忘れるとビルドで RS2000 の警告が出る）。
-4. `tests/` に「検出するケース」と「検出しないケース」のテストを書く。
-   `{|TIME005:...|}` で囲んだ範囲に診断が出ること、囲んでいない場所に出ないことを検証する。
-5. README のルール一覧を更新する。
-6. リリース時は `Version` を上げ、Unshipped の内容を Shipped に移す。
-
-## 利用側での設定
+## Installation
 
 ```xml
-<!-- Directory.Build.props などで全プロジェクトに入れる -->
+<!-- For example in Directory.Build.props, to cover every project -->
 <ItemGroup>
   <PackageReference Include="Ritsu.Analyzers" Version="0.1.0" PrivateAssets="all" />
 </ItemGroup>
 ```
 
+Set the severity of each rule in `.editorconfig`:
+
 ```ini
-# .editorconfig
 [*.cs]
 dotnet_diagnostic.TIME001.severity = error
 dotnet_diagnostic.TIME003.severity = warning
 
-# テストやシードデータでは時刻の定数を許可する
+# Allow constant times in tests and seed data
 [{tests/**.cs,**/Seed/**.cs}]
 dotnet_diagnostic.TIME001.severity = none
 dotnet_diagnostic.TIME003.severity = none
 ```
 
-## 今後の候補ルール
+## Message language
 
-| 候補 | 例 | メモ |
+Diagnostic messages are available in English and Japanese. They follow the UI culture of the IDE
+or the build (`VSLANG`, `DOTNET_CLI_UI_LANGUAGE`, and so on), and fall back to English.
+The texts are in `src/Ritsu.Analyzers/Resources.resx` (English) and `Resources.ja.resx` (Japanese).
+
+```bash
+DOTNET_CLI_UI_LANGUAGE=ja dotnet build   # see the Japanese messages
+```
+
+## Repository layout
+
+```
+src/Ritsu.Analyzers/           the analyzers (netstandard2.0)
+  DiagnosticIds.cs             all diagnostic IDs
+  Resources.resx / .ja.resx    diagnostic texts (English / Japanese)
+  TimeSymbols.cs               type symbols and checks shared by the TIME rules
+  Rules/                       one class per rule
+  AnalyzerReleases.*.md        release tracking for the rules
+tests/Ritsu.Analyzers.Tests/   xUnit + Microsoft.CodeAnalysis.Testing
+samples/SampleApp/             a small app that shows the warnings in a real build
+```
+
+## Development
+
+```bash
+dotnet test                         # run the rule tests
+dotnet build samples/SampleApp      # see the warnings in a real build
+dotnet pack src/Ritsu.Analyzers -c Release -o ./nupkg
+```
+
+## Adding a rule
+
+1. Add the ID to `DiagnosticIds.cs` (for example `TIME005`).
+2. Add an analyzer class under `src/Ritsu.Analyzers/Rules/`, and add its texts to both `Resources.resx` and `Resources.ja.resx`.
+3. Add a line to `AnalyzerReleases.Unshipped.md` (the build warns with RS2000 if you forget).
+4. Write tests under `tests/` for code that must be reported and code that must not.
+   Code wrapped in `{|TIME005:...|}` must get the diagnostic, and nothing else may.
+5. Update the rule table in both READMEs.
+6. On release, bump `Version` and move the Unshipped entries to Shipped.
+
+## Releasing
+
+Pushing a tag such as `v0.1.0` makes GitHub Actions (`.github/workflows/release.yml`) test, pack
+and publish the package to nuget.org. No API key is stored: nuget.org Trusted Publishing issues
+a short-lived key for each run.
+
+```bash
+# after bumping <Version> in Ritsu.Analyzers.csproj and committing
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+This needs a Trusted Publishing policy on nuget.org that allows `release.yml` in `ryuchan00/Ritsu`,
+and the repository secret `NUGET_USER` set to the nuget.org user name.
+
+## Rule ideas
+
+| Idea | Example | Note |
 |---|---|---|
-| マスタ項目への定数代入 | `campaign.StartAt = ...定数...` | `[MasterData]` 属性を付けたプロパティへの代入を検出 |
-| 属性内の時刻 | `[Schedule("0 18 * * *")]`、`[Range(typeof(DateTime), "2025/1/1", ...)]` | cron 式の判定が必要 |
-| Unix 時刻らしき整数 | `1735657200` | 誤検知が多いので桁数と範囲で絞る |
-| 日数・月の定数比較 | `now.Day == 1`、`now.Month is 12` | TIME002 に Day / Month を足すかを検討 |
-| `DateTime.Now` の直接使用 | `DateTime.Now` | テスト容易性のため `TimeProvider` を使わせる |
+| Constants assigned to master data properties | `campaign.StartAt = <constant>` | Report assignments to properties marked `[MasterData]` |
+| Times inside attributes | `[Schedule("0 18 * * *")]`, `[Range(typeof(DateTime), "2025/1/1", ...)]` | Needs cron expression parsing |
+| Integers that look like Unix times | `1735657200` | Noisy; narrow by digit count and range |
+| Day and month compared with constants | `now.Day == 1`, `now.Month is 12` | Consider adding Day / Month to TIME002 |
+| Direct use of `DateTime.Now` | `DateTime.Now` | Require `TimeProvider` for testability |
 
-## ライセンス
+## License
 
 [MIT](LICENSE)

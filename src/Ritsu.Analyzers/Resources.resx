@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TIME001Title" xml:space="preserve"><value>Time value is hardcoded</value></data>
+  <data name="TIME001Message" xml:space="preserve"><value>A constant time is passed to {0}. Read it from master data or configuration instead.</value></data>
+  <data name="TIME001Description" xml:space="preserve"><value>Embedding a time as a constant means every change needs a code change and a release.</value></data>
+  <data name="TIME002Title" xml:space="preserve"><value>Time is compared with a constant</value></data>
+  <data name="TIME002Message" xml:space="preserve"><value>{0} is compared with a constant. Read the time to compare against from master data.</value></data>
+  <data name="TIME002Description" xml:space="preserve"><value>Times used for business hours, reception periods and similar checks belong in master data.</value></data>
+  <data name="TIME003Title" xml:space="preserve"><value>Date or time string is hardcoded</value></data>
+  <data name="TIME003Message" xml:space="preserve"><value>The string "{0}" is written as a date or time. Read it from master data or configuration instead.</value></data>
+  <data name="TIME003Description" xml:space="preserve"><value>Embedding a date or time as a string means every change needs a code change and a release.</value></data>
+  <data name="TIME004Title" xml:space="preserve"><value>Time of day is built from constants</value></data>
+  <data name="TIME004Message" xml:space="preserve"><value>{0} builds a time of day from constants. Read the time from master data or configuration instead.</value></data>
+  <data name="TIME004Description" xml:space="preserve"><value>Code such as DateTime.Today.AddHours(18) hardcodes a time just as a literal does.</value></data>
+  <data name="PlusOperator" xml:space="preserve"><value>The + operator</value></data>
+</root>

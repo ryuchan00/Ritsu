@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- 同じソリューション内のアナライザーを使う書き方。NuGet 経由なら PackageReference に置き換える -->
+    <!-- Uses the analyzer from this solution. Replace with a PackageReference when consuming the NuGet package -->
     <ProjectReference Include="..\..\src\Ritsu.Analyzers\Ritsu.Analyzers.csproj"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>

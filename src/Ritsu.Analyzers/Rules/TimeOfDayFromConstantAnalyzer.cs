@@ -6,31 +6,25 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Ritsu.Analyzers.Rules;
 
 /// <summary>
-/// TIME004: 「その日の 0 時」に定数を足して時刻を組み立てている箇所を検出する。
-/// new DateTime(...) を使わずに「今日の 18 時」を作る書き方で、TIME001 では拾えない。
+/// TIME004: finds a time of day built by adding constants to midnight.
+/// This builds "today at 18:00" without new DateTime(...), so TIME001 does not see it.
 ///
-/// 検出する例:
+/// Reported:
 ///   DateTime.Today.AddHours(18)
-///   now.Date.AddHours(9).AddMinutes(30)       // AddHours(9) の部分で検出
+///   now.Date.AddHours(9).AddMinutes(30)       // reported on the AddHours(9) part
 ///   DateTime.Today + new TimeSpan(18, 0, 0)
 ///   now.Date.Add(TimeSpan.FromHours(18))
 ///
-/// 検出しない例:
-///   DateTime.Now.AddHours(1)                  // 現在時刻からの相対（1 時間後）は対象外
-///   DateTime.Today.AddDays(1)                 // 日単位のずらしは対象外
+/// Not reported:
+///   DateTime.Now.AddHours(1)                  // an offset from the current time
+///   DateTime.Today.AddDays(1)                 // moving by whole days
 ///   DateTime.Today.AddHours(master.OpenHour)
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class TimeOfDayFromConstantAnalyzer : DiagnosticAnalyzer
 {
-    public static readonly DiagnosticDescriptor Rule = new(
-        id: DiagnosticIds.TimeOfDayFromConstant,
-        title: "その日の時刻を定数で組み立てています",
-        messageFormat: "{0} で時刻を定数から組み立てています。時刻はマスタデータまたは設定から取得してください",
-        category: Categories.Maintainability,
-        defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true,
-        description: "DateTime.Today.AddHours(18) のような書き方は、時刻のハードコードと同じです。");
+    public static readonly DiagnosticDescriptor Rule =
+        Resources.Descriptor(DiagnosticIds.TimeOfDayFromConstant, Categories.Maintainability, DiagnosticSeverity.Warning);
 
     private static readonly ImmutableHashSet<string> AddMethods =
         ImmutableHashSet.Create("AddHours", "AddMinutes", "AddSeconds", "AddMilliseconds", "AddTicks", "Add");
@@ -72,6 +66,6 @@ public sealed class TimeOfDayFromConstantAnalyzer : DiagnosticAnalyzer
                    || symbols.IsStartOfDay(op.RightOperand) && symbols.IsConstantTimeValue(op.LeftOperand);
         if (!matched) return;
 
-        ctx.ReportDiagnostic(Diagnostic.Create(Rule, op.Syntax.GetLocation(), "+ 演算子"));
+        ctx.ReportDiagnostic(Diagnostic.Create(Rule, op.Syntax.GetLocation(), Resources.Localizable("PlusOperator")));
     }
 }

@@ -1,4 +1,4 @@
-; 未リリースのルール。ルールを追加したらここに 1 行足す。
+; Unshipped analyzer release. Add a line here for each new rule.
 
 ### New Rules
 

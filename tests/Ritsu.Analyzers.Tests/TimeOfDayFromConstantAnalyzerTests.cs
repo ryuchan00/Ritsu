@@ -5,7 +5,7 @@ namespace Ritsu.Analyzers.Tests;
 public class TimeOfDayFromConstantAnalyzerTests
 {
     [Fact]
-    public Task TodayにAddHoursすると検出する() => V.VerifyAsync("""
+    public Task Reports_AddHours_on_Today() => V.VerifyAsync("""
         using System;
         class C
         {
@@ -16,7 +16,7 @@ public class TimeOfDayFromConstantAnalyzerTests
         """);
 
     [Fact]
-    public Task TodayにTimeSpanを足すと検出する() => V.VerifyAsync("""
+    public Task Reports_TimeSpan_added_to_Today() => V.VerifyAsync("""
         using System;
         class C
         {
@@ -25,7 +25,7 @@ public class TimeOfDayFromConstantAnalyzerTests
         """);
 
     [Fact]
-    public Task 現在時刻からの相対や日単位は検出しない() => V.VerifyAsync("""
+    public Task Ignores_offsets_from_now_and_whole_days() => V.VerifyAsync("""
         using System;
         class C
         {

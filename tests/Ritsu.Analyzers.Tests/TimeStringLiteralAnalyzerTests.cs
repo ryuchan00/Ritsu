@@ -5,7 +5,7 @@ namespace Ritsu.Analyzers.Tests;
 public class TimeStringLiteralAnalyzerTests
 {
     [Fact]
-    public Task const文字列の時刻と日付を検出する() => V.VerifyAsync("""
+    public Task Reports_const_time_and_date_strings() => V.VerifyAsync("""
         class C
         {
             const string OpenTime = {|TIME003:"18:00"|};
@@ -16,7 +16,7 @@ public class TimeStringLiteralAnalyzerTests
         """);
 
     [Fact]
-    public Task Parseに直接渡した文字列も検出する() => V.VerifyAsync("""
+    public Task Reports_strings_passed_to_Parse() => V.VerifyAsync("""
         using System;
         class C
         {
@@ -26,7 +26,7 @@ public class TimeStringLiteralAnalyzerTests
         """);
 
     [Fact]
-    public Task 日本語表記の日付と時刻を検出する() => V.VerifyAsync("""
+    public Task Reports_Japanese_date_and_time_notation() => V.VerifyAsync("""
         class C
         {
             string A = {|TIME003:"2025年1月1日"|};
@@ -35,7 +35,7 @@ public class TimeStringLiteralAnalyzerTests
         """);
 
     [Fact]
-    public Task 書式文字列や時刻でない文字列は検出しない() => V.VerifyAsync("""
+    public Task Ignores_format_strings_and_non_time_strings() => V.VerifyAsync("""
         using System;
         class C
         {
@@ -44,7 +44,7 @@ public class TimeStringLiteralAnalyzerTests
             string OutOfRange = "25:00";
             string Version = "1.2.3";
             string Port = "localhost:8080";
-            string Message = "開始は 18:00 です";
+            string Message = "Opens at 18:00";
         }
         """);
 }

@@ -6,33 +6,27 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Ritsu.Analyzers.Rules;
 
 /// <summary>
-/// TIME001: 時刻型を定数で生成している箇所を検出する。
+/// TIME001: finds date/time values built from constants.
 ///
-/// 検出する例:
+/// Reported:
 ///   new DateTime(2022, 2, 2)
-///   static readonly DateTime Start = new(2025, 1, 1, 10, 0, 0);   // target-typed new も同じ
+///   static readonly DateTime Start = new(2025, 1, 1, 10, 0, 0);   // target-typed new as well
 ///   new TimeOnly(OpenHour, 0)                                      // const int OpenHour = 18;
 ///   DateTimeOffset.FromUnixTimeSeconds(1735657200)
 ///
-/// 検出しない例:
-///   new DateTime(year, month, day)       // 変数から組み立てている
-///   TimeSpan.FromSeconds(30)             // 期間（タイムアウト等）は対象外
+/// Not reported:
+///   new DateTime(year, month, day)       // built from variables
+///   TimeSpan.FromSeconds(30)             // durations (timeouts and so on) are out of scope
 ///
-/// 文字列から作るケース（DateTime.Parse("2025/1/1")）は TIME003 が文字列側で検出する。
+/// Values parsed from strings (DateTime.Parse("2025/1/1")) are reported by TIME003 on the string itself.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class HardcodedTimeAnalyzer : DiagnosticAnalyzer
 {
-    public static readonly DiagnosticDescriptor Rule = new(
-        id: DiagnosticIds.HardcodedTime,
-        title: "時刻がハードコードされています",
-        messageFormat: "{0} に定数の時刻が渡されています。マスタデータまたは設定から取得してください",
-        category: Categories.Maintainability,
-        defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true,
-        description: "時刻を定数で埋め込むと、変更のたびにコード修正とリリースが必要になります。");
+    public static readonly DiagnosticDescriptor Rule =
+        Resources.Descriptor(DiagnosticIds.HardcodedTime, Categories.Maintainability, DiagnosticSeverity.Warning);
 
-    /// <summary>数値から時刻を作る静的メソッド。</summary>
+    /// <summary>Static methods that build a point in time from numbers.</summary>
     private static readonly ImmutableHashSet<string> FactoryMethods = ImmutableHashSet.Create(
         "FromUnixTimeSeconds", "FromUnixTimeMilliseconds", "FromBinary", "FromFileTime",
         "FromFileTimeUtc", "FromOADate", "FromDateTime", "FromTimeSpan", "FromDayNumber", "SpecifyKind");
@@ -53,7 +47,7 @@ public sealed class HardcodedTimeAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    // new DateTime(...) / new(...) / new TimeOnly(...) など
+    // new DateTime(...), new(...), new TimeOnly(...) and so on
     private static void AnalyzeObjectCreation(OperationAnalysisContext ctx, TimeSymbols symbols)
     {
         var op = (IObjectCreationOperation)ctx.Operation;
@@ -63,7 +57,7 @@ public sealed class HardcodedTimeAnalyzer : DiagnosticAnalyzer
         ctx.ReportDiagnostic(Diagnostic.Create(Rule, op.Syntax.GetLocation(), op.Type!.Name));
     }
 
-    // DateTimeOffset.FromUnixTimeSeconds(1735657200) など
+    // DateTimeOffset.FromUnixTimeSeconds(1735657200) and so on
     private static void AnalyzeInvocation(OperationAnalysisContext ctx, TimeSymbols symbols)
     {
         var op = (IInvocationOperation)ctx.Operation;

@@ -5,7 +5,7 @@ namespace Ritsu.Analyzers.Tests;
 public class TimeCompareWithLiteralAnalyzerTests
 {
     [Fact]
-    public Task Hourを定数と比較すると検出する() => V.VerifyAsync("""
+    public Task Reports_Hour_compared_with_constant() => V.VerifyAsync("""
         using System;
         class C
         {
@@ -15,7 +15,7 @@ public class TimeCompareWithLiteralAnalyzerTests
         """);
 
     [Fact]
-    public Task TimeOfDayやDayOfWeekの比較も検出する() => V.VerifyAsync("""
+    public Task Reports_TimeOfDay_and_DayOfWeek_comparisons() => V.VerifyAsync("""
         using System;
         class C
         {
@@ -27,7 +27,7 @@ public class TimeCompareWithLiteralAnalyzerTests
         """);
 
     [Fact]
-    public Task パターンマッチとswitchも検出する() => V.VerifyAsync("""
+    public Task Reports_patterns_and_switches() => V.VerifyAsync("""
         using System;
         class C
         {
@@ -47,7 +47,7 @@ public class TimeCompareWithLiteralAnalyzerTests
         """);
 
     [Fact]
-    public Task マスタの値と比較する場合は検出しない() => V.VerifyAsync("""
+    public Task Ignores_comparison_with_master_data() => V.VerifyAsync("""
         using System;
         class Master { public int OpenHour { get; set; } }
         class C

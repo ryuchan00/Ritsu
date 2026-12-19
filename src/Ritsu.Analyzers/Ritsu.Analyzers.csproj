@@ -1,51 +1,49 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- Roslyn アナライザーは netstandard2.0 でなければならない（VS / dotnet build の両方で読み込むため） -->
+    <!-- Roslyn analyzers must target netstandard2.0 so that both Visual Studio and dotnet build can load them -->
     <TargetFramework>netstandard2.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
 
-    <!-- NuGet パッケージ情報 -->
+    <!-- NuGet package metadata -->
     <PackageId>Ritsu.Analyzers</PackageId>
     <Version>0.1.0</Version>
     <Authors>ryuchan00</Authors>
     <RepositoryUrl>https://github.com/ryuchan00/Ritsu</RepositoryUrl>
     <PackageProjectUrl>https://github.com/ryuchan00/Ritsu</PackageProjectUrl>
-    <Description>時刻のハードコードなどを検出する独自 Roslyn アナライザー</Description>
+    <Description>Custom Roslyn analyzers that enforce team conventions, starting with rules that find hardcoded times which belong in master data or configuration. Messages in English and Japanese.</Description>
     <PackageTags>analyzers;roslyn;lint;hardcode;datetime</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
 
-    <!-- 利用側の実行時依存にしない -->
+    <!-- Not a runtime dependency of the consuming project -->
     <DevelopmentDependency>true</DevelopmentDependency>
-    <!-- lib/ に DLL を入れない（analyzers/ にだけ入れる） -->
+    <!-- Keep the DLL out of lib/; it goes only under analyzers/ -->
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
-    <!-- RS1033: description の末尾が「。」だと警告されるため抑止 -->
+    <!-- RS1033 expects descriptions to end with . ! or ?, which does not fit the Japanese texts -->
     <NoWarn>$(NoWarn);NU5128;RS1033</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- 4.8 は .NET 8 SDK / VS 2022 17.8 以降で読み込める。利用側より新しくしないこと -->
+    <!-- 4.8 loads in the .NET 8 SDK and Visual Studio 2022 17.8 or later. Do not go newer than the consumers' tooling -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" PrivateAssets="all" />
     <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- ルールのリリース管理（RS2008 の対象）。ルールを追加したら Unshipped に追記する -->
+    <!-- Release tracking for the rules (RS2000 and friends). Add a line to Unshipped for each new rule -->
     <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
     <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- アナライザーとして読み込まれる場所に DLL を配置する -->
+    <!-- Place the DLL, and the Japanese satellite assembly, where Roslyn loads analyzers from -->
     <None Include="$(OutputPath)\$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="$(OutputPath)\ja\$(AssemblyName).resources.dll" Pack="true" PackagePath="analyzers/dotnet/cs/ja" Visible="false" />
     <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>
-
-  <PropertyGroup>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
-  </PropertyGroup>
 
 </Project>
