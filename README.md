@@ -1,0 +1,87 @@
+# Ritsu（律）
+
+チームの規律をコードに課す C# lint（Roslyn Analyzer）。NuGet パッケージ `Ritsu.Analyzers` として配布する。
+AI や人が書いたコードに、チーム固有の約束を機械的に守らせることを目的にする。
+
+最初のルール群は「時刻のハードコード」と「マスタデータで持つべき時刻がコードに埋まっている箇所」を検出する。
+
+## ルール一覧
+
+| ID | 内容 | 検出例 |
+|---|---|---|
+| TIME001 | 時刻型を定数で生成している | `new DateTime(2022, 2, 2)`、`static readonly DateTime X = new(2025, 1, 1)`、`new TimeOnly(OpenHour, 0)`、`DateTimeOffset.FromUnixTimeSeconds(1735657200)` |
+| TIME002 | 現在時刻の時・分・曜日などを定数と比較している | `now.Hour >= 10`、`now.TimeOfDay < new TimeSpan(18, 0, 0)`、`now.DayOfWeek == DayOfWeek.Sunday`、`now.Hour is >= 10 and < 18`、`switch (now.Hour)` |
+| TIME003 | 時刻・日付の形をした文字列リテラル | `const string X = "18:00"`、`"2025/1/1"`、`"2025-01-01T10:00:00+09:00"`、`"2025年1月1日"`、`"18時30分"` |
+| TIME004 | 「その日の◯時」を定数で組み立てている | `DateTime.Today.AddHours(18)`、`now.Date.Add(TimeSpan.FromHours(9))`、`DateTime.Today + new TimeSpan(18, 0, 0)` |
+
+意図的に検出しないもの（誤検知を避けるため）:
+
+- `TimeSpan.FromSeconds(30)` などの期間（タイムアウト・リトライ間隔）
+- `DateTime.Now.AddHours(1)` などの現在時刻からの相対計算
+- `now.ToString("yyyy/MM/dd HH:mm")` などの書式文字列
+- `"16:9"`、`"25:00"`、`"localhost:8080"`、`"開始は 18:00 です"`（文全体が時刻ではない）
+
+## 構成
+
+```
+src/Ritsu.Analyzers/        アナライザー本体（netstandard2.0）
+  DiagnosticIds.cs           診断 ID の一覧
+  TimeSymbols.cs             時刻ルール共通の型シンボルと判定
+  Rules/                     1 ルール 1 クラス
+  AnalyzerReleases.*.md      ルールのリリース管理
+tests/Ritsu.Analyzers.Tests/  xUnit + Microsoft.CodeAnalysis.Testing
+samples/SampleApp/           警告が出ることを目で確認するためのサンプル
+```
+
+## 開発
+
+```bash
+dotnet test                         # ルールのテスト
+dotnet build samples/SampleApp      # サンプルで実際の警告を確認
+dotnet pack src/Ritsu.Analyzers -c Release -o ./nupkg
+```
+
+## ルールの追加手順
+
+1. `DiagnosticIds.cs` に ID を追加する（例: `TIME005`）。
+2. `src/Ritsu.Analyzers/Rules/` にアナライザーのクラスを追加する。
+3. `AnalyzerReleases.Unshipped.md` に 1 行追記する（忘れるとビルドで RS2000 の警告が出る）。
+4. `tests/` に「検出するケース」と「検出しないケース」のテストを書く。
+   `{|TIME005:...|}` で囲んだ範囲に診断が出ること、囲んでいない場所に出ないことを検証する。
+5. README のルール一覧を更新する。
+6. リリース時は `Version` を上げ、Unshipped の内容を Shipped に移す。
+
+## 利用側での設定
+
+```xml
+<!-- Directory.Build.props などで全プロジェクトに入れる -->
+<ItemGroup>
+  <PackageReference Include="Ritsu.Analyzers" Version="0.1.0" PrivateAssets="all" />
+</ItemGroup>
+```
+
+```ini
+# .editorconfig
+[*.cs]
+dotnet_diagnostic.TIME001.severity = error
+dotnet_diagnostic.TIME003.severity = warning
+
+# テストやシードデータでは時刻の定数を許可する
+[{tests/**.cs,**/Seed/**.cs}]
+dotnet_diagnostic.TIME001.severity = none
+dotnet_diagnostic.TIME003.severity = none
+```
+
+## 今後の候補ルール
+
+| 候補 | 例 | メモ |
+|---|---|---|
+| マスタ項目への定数代入 | `campaign.StartAt = ...定数...` | `[MasterData]` 属性を付けたプロパティへの代入を検出 |
+| 属性内の時刻 | `[Schedule("0 18 * * *")]`、`[Range(typeof(DateTime), "2025/1/1", ...)]` | cron 式の判定が必要 |
+| Unix 時刻らしき整数 | `1735657200` | 誤検知が多いので桁数と範囲で絞る |
+| 日数・月の定数比較 | `now.Day == 1`、`now.Month is 12` | TIME002 に Day / Month を足すかを検討 |
+| `DateTime.Now` の直接使用 | `DateTime.Now` | テスト容易性のため `TimeProvider` を使わせる |
+
+## ライセンス
+
+[MIT](LICENSE)

@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Roslyn アナライザーは netstandard2.0 でなければならない（VS / dotnet build の両方で読み込むため） -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+
+    <!-- NuGet パッケージ情報 -->
+    <PackageId>Ritsu.Analyzers</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>ryuchan00</Authors>
+    <RepositoryUrl>https://github.com/ryuchan00/Ritsu</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/ryuchan00/Ritsu</PackageProjectUrl>
+    <Description>時刻のハードコードなどを検出する独自 Roslyn アナライザー</Description>
+    <PackageTags>analyzers;roslyn;lint;hardcode;datetime</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+
+    <!-- 利用側の実行時依存にしない -->
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <!-- lib/ に DLL を入れない（analyzers/ にだけ入れる） -->
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <!-- RS1033: description の末尾が「。」だと警告されるため抑止 -->
+    <NoWarn>$(NoWarn);NU5128;RS1033</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 4.8 は .NET 8 SDK / VS 2022 17.8 以降で読み込める。利用側より新しくしないこと -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- ルールのリリース管理（RS2008 の対象）。ルールを追加したら Unshipped に追記する -->
+    <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
+    <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- アナライザーとして読み込まれる場所に DLL を配置する -->
+    <None Include="$(OutputPath)\$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+</Project>

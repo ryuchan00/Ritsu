@@ -1,0 +1,11 @@
+root = true
+
+[*.cs]
+indent_style = space
+indent_size = 4
+
+# Ritsu のルールごとの重大度（none / suggestion / warning / error）
+dotnet_diagnostic.TIME001.severity = warning
+dotnet_diagnostic.TIME002.severity = warning
+dotnet_diagnostic.TIME003.severity = warning
+dotnet_diagnostic.TIME004.severity = warning
