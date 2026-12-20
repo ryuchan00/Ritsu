@@ -2,7 +2,9 @@ namespace Ritsu.Analyzers;
 
 /// <summary>
 /// All diagnostic IDs. Add new rules here.
-/// The prefix groups rules by category (TIME = date and time).
+/// The prefix groups rules by category:
+///   TIME = hardcoded dates and times
+///   AI   = habits of AI-written code that existing analyzers let through
 /// </summary>
 public static class DiagnosticIds
 {
@@ -17,9 +19,31 @@ public static class DiagnosticIds
 
     /// <summary>A time of day is built by adding constants to midnight (DateTime.Today.AddHours(18) and so on).</summary>
     public const string TimeOfDayFromConstant = "TIME004";
+
+    /// <summary>A comment that stands in for omitted code ("... existing code ...", "Add your logic here").</summary>
+    public const string PlaceholderComment = "AI001";
+
+    /// <summary>A comment that excuses a shortcut ("In a real application ...", "For simplicity ...").</summary>
+    public const string ExcuseComment = "AI002";
+
+    /// <summary>A stub left in place: throw new NotImplementedException().</summary>
+    public const string NotImplementedStub = "AI003";
+
+    /// <summary>#pragma warning disable without a reason.</summary>
+    public const string PragmaWithoutReason = "AI004";
+
+    /// <summary>[SuppressMessage] without a Justification.</summary>
+    public const string SuppressMessageWithoutJustification = "AI005";
+
+    /// <summary>The null-forgiving operator (x!) silences a nullable warning.</summary>
+    public const string NullForgiving = "AI006";
+
+    /// <summary>A catch block that swallows the exception.</summary>
+    public const string SwallowedException = "AI007";
 }
 
 internal static class Categories
 {
     public const string Maintainability = "Maintainability";
+    public const string Reliability = "Reliability";
 }

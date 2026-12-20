@@ -6,7 +6,15 @@ Ritsu is a set of custom Roslyn analyzers for C#, distributed as the NuGet packa
 "Ritsu" (律) is Japanese for "rule" or "discipline". It enforces team conventions on code
 written by people and AI alike, so that the rules hold without relying on review.
 
-The first rule set finds hardcoded times, and times that belong in master data but are embedded in code.
+It has two rule sets so far:
+
+- **TIME**: hardcoded times, and times that belong in master data but are embedded in code.
+- **AI**: habits of AI-written code that existing analyzers let through, such as placeholder comments,
+  stubs, and warnings or exceptions silenced to make the build pass.
+
+The idea is "conventions over prompts": instead of asking an AI assistant to follow the team's rules
+in a prompt, let the build tell it. The messages say what to do instead, so an assistant that reads
+the build output can fix the code by itself.
 
 ## Rules
 
@@ -16,20 +24,30 @@ The first rule set finds hardcoded times, and times that belong in master data b
 | TIME002 | The hour, minute or day of week of a time compared with a constant | `now.Hour >= 10`, `now.TimeOfDay < new TimeSpan(18, 0, 0)`, `now.DayOfWeek == DayOfWeek.Sunday`, `now.Hour is >= 10 and < 18`, `switch (now.Hour)` |
 | TIME003 | A string literal shaped like a date or time | `const string X = "18:00"`, `"2025/1/1"`, `"2025-01-01T10:00:00+09:00"`, `"2025年1月1日"`, `"18時30分"` |
 | TIME004 | A time of day built by adding constants to midnight | `DateTime.Today.AddHours(18)`, `now.Date.Add(TimeSpan.FromHours(9))`, `DateTime.Today + new TimeSpan(18, 0, 0)` |
+| AI001 | A comment that stands in for omitted code | `// ... existing code ...`, `// Add your logic here`, `// TODO: implement`, `// 以下省略` |
+| AI002 | A comment that excuses a shortcut | `// In a real application, ...`, `// For simplicity, ...`, `// 本番では〜` |
+| AI003 | A stub left in place | `throw new NotImplementedException()` |
+| AI004 | `#pragma warning disable` without a reason | `#pragma warning disable CS8618` with no comment on the same line or the line above |
+| AI005 | `[SuppressMessage]` without a Justification | `[SuppressMessage("Usage", "CA2201")]`, `Justification = "<Pending>"` |
+| AI006 | The null-forgiving operator on a value | `user!.Name`, `Find(id)!` (`= null!` and `= default!` initializers are allowed) |
+| AI007 | A catch block that swallows the exception | `catch { }`, `catch (Exception) { return null; }`, `catch { continue; }` |
 
-Not reported, on purpose, to avoid false positives:
+TIME rules do not report these, on purpose, to avoid false positives:
 
 - Durations such as `TimeSpan.FromSeconds(30)` (timeouts, retry intervals)
 - Offsets from the current time such as `DateTime.Now.AddHours(1)`
 - Format strings such as `now.ToString("yyyy/MM/dd HH:mm")`
 - Strings that are not a time as a whole: `"16:9"`, `"25:00"`, `"localhost:8080"`, `"Opens at 18:00"`
 
+To ignore an exception on purpose (AI007), suppress the warning with a reason:
+`#pragma warning disable AI007 // cleanup is best effort`. AI004 accepts it because the reason is written.
+
 ## Installation
 
 ```xml
 <!-- For example in Directory.Build.props, to cover every project -->
 <ItemGroup>
-  <PackageReference Include="Ritsu.Analyzers" Version="0.1.0" PrivateAssets="all" />
+  <PackageReference Include="Ritsu.Analyzers" Version="0.2.0" PrivateAssets="all" />
 </ItemGroup>
 ```
 
@@ -39,6 +57,7 @@ Set the severity of each rule in `.editorconfig`:
 [*.cs]
 dotnet_diagnostic.TIME001.severity = error
 dotnet_diagnostic.TIME003.severity = warning
+dotnet_diagnostic.AI006.severity = suggestion
 
 # Allow constant times in tests and seed data
 [{tests/**.cs,**/Seed/**.cs}]
@@ -79,7 +98,7 @@ dotnet pack src/Ritsu.Analyzers -c Release -o ./nupkg
 
 ## Adding a rule
 
-1. Add the ID to `DiagnosticIds.cs` (for example `TIME005`).
+1. Add the ID to `DiagnosticIds.cs` (for example `TIME005` or `AI008`).
 2. Add an analyzer class under `src/Ritsu.Analyzers/Rules/`, and add its texts to both `Resources.resx` and `Resources.ja.resx`.
 3. Add a line to `AnalyzerReleases.Unshipped.md` (the build warns with RS2000 if you forget).
 4. Write tests under `tests/` for code that must be reported and code that must not.
@@ -111,6 +130,11 @@ and the repository secret `NUGET_USER` set to the nuget.org user name.
 | Integers that look like Unix times | `1735657200` | Noisy; narrow by digit count and range |
 | Day and month compared with constants | `now.Day == 1`, `now.Month is 12` | Consider adding Day / Month to TIME002 |
 | Direct use of `DateTime.Now` | `DateTime.Now` | Require `TimeProvider` for testability |
+| Tests weakened to pass | tests with no assertion, `Assert.True(true)`, `[Fact(Skip = ...)]` | AI series |
+| Special cases for specific inputs | `if (id == 12345) return ...;` | AI series; often added to make a test pass |
+| Hardcoded URLs, paths and environment names | `"https://api.example.com"`, `@"C:\data"`, `env == "Production"` | Belong in configuration |
+| Business numbers and role strings | `price * 1.1m`, `role == "admin"` | Belong in master data |
+| Project-specific conventions | a `ritsu.json` that lists banned APIs or types whose values come from master data | Read through AdditionalFiles |
 
 ## License
 

@@ -5,7 +5,13 @@
 チームの規律をコードに課す C# lint（Roslyn Analyzer）。NuGet パッケージ `Ritsu.Analyzers` として配布する。
 AI や人が書いたコードに、チーム固有の約束を機械的に守らせることを目的にする。
 
-最初のルール群は「時刻のハードコード」と「マスタデータで持つべき時刻がコードに埋まっている箇所」を検出する。
+現在のルール群は 2 つある。
+
+- **TIME**: 時刻のハードコードと、マスタデータで持つべき時刻がコードに埋まっている箇所
+- **AI**: 既存の linter が見逃す、AI が書いたコードのクセ（省略の目印コメント、仮実装、ビルドを通すための警告や例外の握りつぶし）
+
+考え方は「プロンプトより規約」である。チームの規約をプロンプトで AI に頼むのではなく、ビルドが AI に伝える。
+メッセージには代わりに何をすべきかを書いてあるので、ビルド出力を読んだ AI がそのまま直せる。
 
 ## ルール一覧
 
@@ -15,13 +21,23 @@ AI や人が書いたコードに、チーム固有の約束を機械的に守�
 | TIME002 | 現在時刻の時・分・曜日などを定数と比較している | `now.Hour >= 10`、`now.TimeOfDay < new TimeSpan(18, 0, 0)`、`now.DayOfWeek == DayOfWeek.Sunday`、`now.Hour is >= 10 and < 18`、`switch (now.Hour)` |
 | TIME003 | 時刻・日付の形をした文字列リテラル | `const string X = "18:00"`、`"2025/1/1"`、`"2025-01-01T10:00:00+09:00"`、`"2025年1月1日"`、`"18時30分"` |
 | TIME004 | 「その日の◯時」を定数で組み立てている | `DateTime.Today.AddHours(18)`、`now.Date.Add(TimeSpan.FromHours(9))`、`DateTime.Today + new TimeSpan(18, 0, 0)` |
+| AI001 | 省略したコードの代わりに置かれたコメント | `// ... existing code ...`、`// Add your logic here`、`// TODO: implement`、`// 以下省略`、`// ここに処理を書く` |
+| AI002 | 手抜きを認めるコメント | `// In a real application, ...`、`// For simplicity, ...`、`// 本番では〜`、`// 簡略化のため` |
+| AI003 | 残された仮実装 | `throw new NotImplementedException()` |
+| AI004 | 理由の無い `#pragma warning disable` | 同じ行にも直前の行にもコメントが無い `#pragma warning disable CS8618` |
+| AI005 | Justification の無い `[SuppressMessage]` | `[SuppressMessage("Usage", "CA2201")]`、`Justification = "<Pending>"` |
+| AI006 | 値に付けた null 免除演算子 | `user!.Name`、`Find(id)!`（初期化子の `= null!` と `= default!` は許可） |
+| AI007 | 例外を握りつぶす catch | `catch { }`、`catch (Exception) { return null; }`、`catch { continue; }` |
 
-意図的に検出しないもの（誤検知を避けるため）:
+TIME ルールが意図的に検出しないもの（誤検知を避けるため）:
 
 - `TimeSpan.FromSeconds(30)` などの期間（タイムアウト・リトライ間隔）
 - `DateTime.Now.AddHours(1)` などの現在時刻からの相対計算
 - `now.ToString("yyyy/MM/dd HH:mm")` などの書式文字列
 - `"16:9"`、`"25:00"`、`"localhost:8080"`、`"開始は 18:00 です"`（文全体が時刻ではない）
+
+意図して例外を無視する場合（AI007）は、理由付きで警告を抑制する。
+`#pragma warning disable AI007 // 後片付けなので失敗してもよい` のように理由が書いてあれば、AI004 も報告しない。
 
 ## 診断メッセージの言語
 
@@ -69,7 +85,7 @@ git push origin v0.1.0
 
 ## ルールの追加手順
 
-1. `DiagnosticIds.cs` に ID を追加する（例: `TIME005`）。
+1. `DiagnosticIds.cs` に ID を追加する（例: `TIME005`、`AI008`）。
 2. `src/Ritsu.Analyzers/Rules/` にアナライザーのクラスを追加し、文言を `Resources.resx` と `Resources.ja.resx` の両方に足す。
 3. `AnalyzerReleases.Unshipped.md` に 1 行追記する（忘れるとビルドで RS2000 の警告が出る）。
 4. `tests/` に「検出するケース」と「検出しないケース」のテストを書く。
@@ -82,7 +98,7 @@ git push origin v0.1.0
 ```xml
 <!-- Directory.Build.props などで全プロジェクトに入れる -->
 <ItemGroup>
-  <PackageReference Include="Ritsu.Analyzers" Version="0.1.0" PrivateAssets="all" />
+  <PackageReference Include="Ritsu.Analyzers" Version="0.2.0" PrivateAssets="all" />
 </ItemGroup>
 ```
 
@@ -107,6 +123,11 @@ dotnet_diagnostic.TIME003.severity = none
 | Unix 時刻らしき整数 | `1735657200` | 誤検知が多いので桁数と範囲で絞る |
 | 日数・月の定数比較 | `now.Day == 1`、`now.Month is 12` | TIME002 に Day / Month を足すかを検討 |
 | `DateTime.Now` の直接使用 | `DateTime.Now` | テスト容易性のため `TimeProvider` を使わせる |
+| 通すために弱められたテスト | アサーションの無いテスト、`Assert.True(true)`、`[Fact(Skip = ...)]` | AI 系 |
+| 特定の入力だけの特別扱い | `if (id == 12345) return ...;` | AI 系。テストを通すために足されがち |
+| URL・パス・環境名の直書き | `"https://api.example.com"`、`@"C:\data"`、`env == "Production"` | 設定に置くべき値 |
+| 業務上の数値・権限の文字列 | `price * 1.1m`、`role == "admin"` | マスタデータに置くべき値 |
+| プロジェクト固有の規約 | 禁止 API やマスタ由来の型を列挙した `ritsu.json` | AdditionalFiles で読み込む |
 
 ## ライセンス
 

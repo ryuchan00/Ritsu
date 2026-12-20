@@ -17,4 +17,25 @@
   <data name="TIME004Message" xml:space="preserve"><value>{0} で時刻を定数から組み立てています。時刻はマスタデータまたは設定から取得してください。</value></data>
   <data name="TIME004Description" xml:space="preserve"><value>DateTime.Today.AddHours(18) のような書き方は、時刻のハードコードと同じです。</value></data>
   <data name="PlusOperator" xml:space="preserve"><value>+ 演算子</value></data>
+  <data name="AI001Title" xml:space="preserve"><value>コードの代わりに置かれたコメント</value></data>
+  <data name="AI001Message" xml:space="preserve"><value>コメント {0} は、書かれていないコードの代わりに置かれています。コードを実装するか、コメントを削除してください。</value></data>
+  <data name="AI001Description" xml:space="preserve"><value>AI アシスタントは、コードを省略した箇所に「... existing code ...」や「ここに処理を書く」といった目印を残すことがあります。完成して見えても、実装されていません。</value></data>
+  <data name="AI002Title" xml:space="preserve"><value>手抜きを認めるコメント</value></data>
+  <data name="AI002Message" xml:space="preserve"><value>コメント {0} は、このコードが手抜きであると認めています。正しく実装する（たとえば値を設定やマスタデータから読む）か、コメントを削除してください。</value></data>
+  <data name="AI002Description" xml:space="preserve"><value>「実際のアプリケーションでは〜」「簡略化のため〜」といったコメントは、本番には適さないと分かっているコードの目印です。</value></data>
+  <data name="AI003Title" xml:space="preserve"><value>NotImplementedException が残っている</value></data>
+  <data name="AI003Message" xml:space="preserve"><value>このメンバーは NotImplementedException を投げます。実装するか、意図して未対応なら NotSupportedException を投げてください。</value></data>
+  <data name="AI003Description" xml:space="preserve"><value>NotImplementedException を投げるだけの仮実装はコンパイルもレビューも通りやすく、実行して初めて失敗します。</value></data>
+  <data name="AI004Title" xml:space="preserve"><value>理由の無い #pragma warning disable</value></data>
+  <data name="AI004Message" xml:space="preserve"><value>#pragma warning disable {0} に理由がありません。警告を直すか、同じ行か直前の行に無効にする理由をコメントで書いてください。</value></data>
+  <data name="AI004Description" xml:space="preserve"><value>ビルドを通すために警告を無効にすると、問題が隠れます。理由が書いてあれば、レビューで妥当か判断できます。</value></data>
+  <data name="AI005Title" xml:space="preserve"><value>Justification の無い SuppressMessage</value></data>
+  <data name="AI005Message" xml:space="preserve"><value>{0} の抑制に Justification がありません。警告を直すか、Justification に理由を書いてください。</value></data>
+  <data name="AI005Description" xml:space="preserve"><value>理由の無い抑制はレビューできません。Visual Studio が生成する "&lt;Pending&gt;" も理由なしとみなします。</value></data>
+  <data name="AI006Title" xml:space="preserve"><value>null 免除演算子で null 許容の警告を消している</value></data>
+  <data name="AI006Message" xml:space="preserve"><value>'{0}!' は、確認せずに null ではないとコンパイラーに伝えています。null を処理する（if、??、?.）か、null になり得ない理由を示す例外を投げてください。</value></data>
+  <data name="AI006Description" xml:space="preserve"><value>null 免除演算子は警告を消しますが、NullReferenceException は防ぎません。初期化子の 'null!' と 'default!' は報告しません。</value></data>
+  <data name="AI007Title" xml:space="preserve"><value>例外を握りつぶしている</value></data>
+  <data name="AI007Message" xml:space="preserve"><value>{0} の catch が例外を捨てています。ログに記録するか、再スローするか、より具体的な例外で包んでください。</value></data>
+  <data name="AI007Description" xml:space="preserve"><value>空の catch や既定値を返すだけの catch は、失敗を呼び出し元からもログからも隠します。</value></data>
 </root>

@@ -20,6 +20,33 @@ class Shop
     }
 }
 
+// AI rules: habits that AI assistants leave behind.
+// Expected: AI002 on the first comment, AI001 on the omitted-code comment, AI006 on name!,
+// AI007 on the catch, AI004 on the pragma, AI005 on SuppressMessage, AI003 on the throw.
+#nullable enable
+class OrderService
+{
+    // In a real application, read the limit from configuration.
+    const int Limit = 100;
+
+    public int Count(string? name)
+    {
+        // ... existing code ...
+        return name!.Length;
+    }
+
+    public int? Parse(string text)
+    {
+        try { return int.Parse(text); }
+        catch (FormatException) { return null; }
+    }
+
+#pragma warning disable CS0168
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2201")]
+    public void Cancel() => throw new NotImplementedException();
+#pragma warning restore CS0168
+}
+
 class Master
 {
     public int OpenHour { get; init; }

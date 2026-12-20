@@ -17,4 +17,25 @@
   <data name="TIME004Message" xml:space="preserve"><value>{0} builds a time of day from constants. Read the time from master data or configuration instead.</value></data>
   <data name="TIME004Description" xml:space="preserve"><value>Code such as DateTime.Today.AddHours(18) hardcodes a time just as a literal does.</value></data>
   <data name="PlusOperator" xml:space="preserve"><value>The + operator</value></data>
+  <data name="AI001Title" xml:space="preserve"><value>Placeholder comment instead of code</value></data>
+  <data name="AI001Message" xml:space="preserve"><value>The comment {0} stands in for code that was not written. Write the code, or remove the comment.</value></data>
+  <data name="AI001Description" xml:space="preserve"><value>AI assistants often leave markers such as '... existing code ...' or 'Add your logic here' where code was omitted. The code then looks finished but is not.</value></data>
+  <data name="AI002Title" xml:space="preserve"><value>Comment excuses a shortcut</value></data>
+  <data name="AI002Message" xml:space="preserve"><value>The comment {0} admits the code is a shortcut. Implement it properly (for example, read the value from configuration or master data), or remove the comment.</value></data>
+  <data name="AI002Description" xml:space="preserve"><value>Comments such as 'In a real application...' or 'For simplicity...' mark code that is known to be wrong for production.</value></data>
+  <data name="AI003Title" xml:space="preserve"><value>NotImplementedException is left in the code</value></data>
+  <data name="AI003Message" xml:space="preserve"><value>This member throws NotImplementedException. Implement it, or throw NotSupportedException if the operation is not supported on purpose.</value></data>
+  <data name="AI003Description" xml:space="preserve"><value>A stub that throws NotImplementedException compiles and passes review easily, and fails only at run time.</value></data>
+  <data name="AI004Title" xml:space="preserve"><value>#pragma warning disable without a reason</value></data>
+  <data name="AI004Message" xml:space="preserve"><value>#pragma warning disable {0} has no reason. Fix the warning, or add a comment on the same line or the line above that explains why it is disabled.</value></data>
+  <data name="AI004Description" xml:space="preserve"><value>Disabling a warning to make the build pass hides the problem. A written reason lets reviewers judge whether it is acceptable.</value></data>
+  <data name="AI005Title" xml:space="preserve"><value>SuppressMessage without a Justification</value></data>
+  <data name="AI005Message" xml:space="preserve"><value>The suppression of {0} has no Justification. Fix the warning, or set Justification to the reason.</value></data>
+  <data name="AI005Description" xml:space="preserve"><value>A suppression without a reason cannot be reviewed. '&lt;Pending&gt;', which Visual Studio generates, counts as no reason.</value></data>
+  <data name="AI006Title" xml:space="preserve"><value>Null-forgiving operator silences a nullable warning</value></data>
+  <data name="AI006Message" xml:space="preserve"><value>'{0}!' tells the compiler that the value is never null without checking it. Handle null (if, ??, ?.) or throw an exception that explains why it cannot be null.</value></data>
+  <data name="AI006Description" xml:space="preserve"><value>The null-forgiving operator removes the warning but not the NullReferenceException. 'null!' and 'default!' initializers are not reported.</value></data>
+  <data name="AI007Title" xml:space="preserve"><value>Exception is swallowed</value></data>
+  <data name="AI007Message" xml:space="preserve"><value>This catch of {0} discards the exception. Log it, rethrow it, or wrap it in a more specific exception.</value></data>
+  <data name="AI007Description" xml:space="preserve"><value>An empty catch block, or one that only returns a default value, hides the failure from callers and from logs.</value></data>
 </root>

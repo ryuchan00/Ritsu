@@ -12,7 +12,11 @@ namespace Ritsu.Analyzers.Tests;
 public static class Verifier<TAnalyzer>
     where TAnalyzer : DiagnosticAnalyzer, new()
 {
-    public static Task VerifyAsync(string source)
+    /// <param name="skipSuppressionCheck">
+    /// The test framework also re-runs each test with "#pragma warning disable" added, to check that the
+    /// diagnostics can be suppressed. Rules that look at the pragma itself (AI004) must turn this off.
+    /// </param>
+    public static Task VerifyAsync(string source, bool skipSuppressionCheck = false)
     {
         var test = new CSharpAnalyzerTest<TAnalyzer, DefaultVerifier>
         {
@@ -20,6 +24,10 @@ public static class Verifier<TAnalyzer>
             // .NET 8 reference assemblies, for TimeOnly and DateOnly
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
         };
+        if (skipSuppressionCheck)
+        {
+            test.TestBehaviors |= TestBehaviors.SkipSuppressionCheck;
+        }
         return test.RunAsync();
     }
 }

@@ -15,6 +15,13 @@ public class LocalizationTests
         TimeCompareWithLiteralAnalyzer.Rule,
         TimeStringLiteralAnalyzer.Rule,
         TimeOfDayFromConstantAnalyzer.Rule,
+        AICommentAnalyzer.PlaceholderRule,
+        AICommentAnalyzer.ExcuseRule,
+        NotImplementedStubAnalyzer.Rule,
+        PragmaWithoutReasonAnalyzer.Rule,
+        SuppressMessageWithoutJustificationAnalyzer.Rule,
+        NullForgivingAnalyzer.Rule,
+        SwallowedExceptionAnalyzer.Rule,
     };
 
     [Theory]

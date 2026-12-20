@@ -8,3 +8,10 @@ TIME001 | Maintainability | Warning | HardcodedTimeAnalyzer
 TIME002 | Maintainability | Warning | TimeCompareWithLiteralAnalyzer
 TIME003 | Maintainability | Warning | TimeStringLiteralAnalyzer
 TIME004 | Maintainability | Warning | TimeOfDayFromConstantAnalyzer
+AI001 | Maintainability | Warning | AICommentAnalyzer
+AI002 | Maintainability | Warning | AICommentAnalyzer
+AI003 | Maintainability | Warning | NotImplementedStubAnalyzer
+AI004 | Reliability | Warning | PragmaWithoutReasonAnalyzer
+AI005 | Reliability | Warning | SuppressMessageWithoutJustificationAnalyzer
+AI006 | Reliability | Warning | NullForgivingAnalyzer
+AI007 | Reliability | Warning | SwallowedExceptionAnalyzer
