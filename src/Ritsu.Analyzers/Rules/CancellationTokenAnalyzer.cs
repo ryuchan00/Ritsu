@@ -12,7 +12,8 @@ namespace Ritsu.Analyzers.Rules;
 /// ASYNC002 - an asynchronous method (returning Task, ValueTask, UniTask or async void) that cannot be cancelled:
 /// it has no CancellationToken parameter and uses no token inside (such as destroyCancellationToken in Unity).
 ///   public async Task SaveAsync(Order order) { ... }      -> SaveAsync(Order order, CancellationToken ct)
-/// Not reported: overrides, interface implementations, Main, test methods, and methods with no body.
+/// Not reported: overrides, interface implementations, Main, test methods, methods with no body,
+/// and async void event handlers (object sender, EventArgs e).
 ///
 /// ASYNC003 - a token is available (a CancellationToken parameter) but is not passed on:
 ///   await db.SaveChangesAsync(CancellationToken.None);
@@ -57,6 +58,7 @@ public sealed class CancellationTokenAnalyzer : DiagnosticAnalyzer
         if (method.Name is "Main" or "<Main>$") return;
         if (method.Parameters.Any(p => SymbolEqualityComparer.Default.Equals(p.Type, token))) return;
         if (TestCode.HasTestAttribute(method) || ImplementsInterface(method)) return;
+        if (method.ReturnsVoid && IsEventHandlerShape(method)) return;
 
         // A token taken from elsewhere (a field, destroyCancellationToken, a CancellationTokenSource) is fine.
         foreach (var block in ctx.OperationBlocks)
@@ -75,6 +77,17 @@ public sealed class CancellationTokenAnalyzer : DiagnosticAnalyzer
         op is not IPropertyReferenceOperation { Property.Name: "None" } &&
         op is not IArgumentOperation &&
         !(op.Parent is IArgumentOperation { ArgumentKind: ArgumentKind.DefaultValue });
+
+    // (object sender, EventArgs e): the signature is fixed by the event, so no token can be added.
+    private static bool IsEventHandlerShape(IMethodSymbol method)
+    {
+        if (method.Parameters.Length != 2 || method.Parameters[0].Type.SpecialType != SpecialType.System_Object) return false;
+        for (var t = method.Parameters[1].Type; t is not null; t = t.BaseType)
+        {
+            if (t.ToDisplayString() == "System.EventArgs") return true;
+        }
+        return false;
+    }
 
     private static bool ImplementsInterface(IMethodSymbol method)
     {

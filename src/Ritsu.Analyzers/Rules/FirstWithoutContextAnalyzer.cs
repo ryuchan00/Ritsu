@@ -19,6 +19,7 @@ namespace Ritsu.Analyzers.Rules;
 /// Not reported:
 ///   test code, where an exception from First() is a fine failure
 ///   group.First() and group.OrderBy(...).First() without a predicate: a group from GroupBy is never empty
+///   calls inside an expression tree (db.Orders.Select(o => o.Lines.First())), which are translated to SQL
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class FirstWithoutContextAnalyzer : DiagnosticAnalyzer
@@ -34,6 +35,22 @@ public sealed class FirstWithoutContextAnalyzer : DiagnosticAnalyzer
         "Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+
+    // Inside a lambda converted to Expression<T> (an EF projection), the call becomes SQL and "?? throw" does not compile.
+    private static bool IsInsideExpressionTree(IOperation op)
+    {
+        var model = op.SemanticModel;
+        if (model is null) return false;
+        foreach (var node in op.Syntax.Ancestors())
+        {
+            if (node is Microsoft.CodeAnalysis.CSharp.Syntax.LambdaExpressionSyntax lambda)
+            {
+                var converted = model.GetTypeInfo(lambda).ConvertedType;
+                if (converted?.OriginalDefinition.ToDisplayString() == "System.Linq.Expressions.Expression<TDelegate>") return true;
+            }
+        }
+        return false;
+    }
 
     // Follows OrderBy/ThenBy/Select-style calls back to the source and checks for an IGrouping.
     private static bool ComesFromGroup(IOperation source)
@@ -80,6 +97,7 @@ public sealed class FirstWithoutContextAnalyzer : DiagnosticAnalyzer
                 if (!LinqTypes.Contains(method.ContainingType.ToDisplayString())) return;
                 if (TestCode.HasTestAttribute(ctx.ContainingSymbol)) return;
                 if (op.Arguments.Length == 1 && ComesFromGroup(op.Arguments[0].Value)) return;
+                if (IsInsideExpressionTree(op)) return;
 
                 var suggestion = method.Name.EndsWith("Async", System.StringComparison.Ordinal)
                     ? method.Name.Substring(0, method.Name.Length - 5) + "OrDefaultAsync"

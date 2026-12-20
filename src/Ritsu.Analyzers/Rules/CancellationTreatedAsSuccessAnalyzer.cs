@@ -21,6 +21,8 @@ namespace Ritsu.Analyzers.Rules;
 ///   if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
 ///   catch (OperationCanceledException) { Cleanup(); throw; }
 ///   catch in Main and top-level statements (the end of the chain)
+///   catch (OperationCanceledException) when (ct.IsCancellationRequested) { }   // the shutdown idiom
+///   if (ct.IsCancellationRequested) return Task.FromCanceled(ct);             // a cancelled task
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class CancellationTreatedAsSuccessAnalyzer : DiagnosticAnalyzer
@@ -54,6 +56,7 @@ public sealed class CancellationTreatedAsSuccessAnalyzer : DiagnosticAnalyzer
         var last = op.WhenTrue is IBlockOperation block ? block.Operations.LastOrDefault() : op.WhenTrue;
         if (last is not (IReturnOperation or IBranchOperation)) return;
         if (op.WhenTrue.DescendantsAndSelf().Any(o => o is IThrowOperation)) return;
+        if (op.WhenTrue.DescendantsAndSelf().Any(SignalsCancellation)) return;
 
         ctx.ReportDiagnostic(Diagnostic.Create(Rule, op.Condition.Syntax.GetLocation(), check.Syntax.ToString()));
     }
@@ -65,10 +68,15 @@ public sealed class CancellationTreatedAsSuccessAnalyzer : DiagnosticAnalyzer
         if (!CanceledExceptions.Contains(typeName)) return;
         if (ctx.ContainingSymbol is IMethodSymbol { Name: "Main" or "<Main>$", IsStatic: true }) return;
         if (op.Handler.Descendants().Any(o => o is IThrowOperation)) return;
+        if (op.Filter is not null && op.Filter.DescendantsAndSelf().Any(o => o is IPropertyReferenceOperation { Property.Name: "IsCancellationRequested" })) return;
 
         var location = op.Syntax is CatchClauseSyntax c ? c.CatchKeyword.GetLocation() : op.Syntax.GetLocation();
         ctx.ReportDiagnostic(Diagnostic.Create(Rule, location, "catch (" + op.ExceptionType.Name + ")"));
     }
+
+    // return Task.FromCanceled(ct); tcs.TrySetCanceled(); and similar report cancellation correctly.
+    private static bool SignalsCancellation(IOperation op) =>
+        op is IInvocationOperation { TargetMethod.Name: "FromCanceled" or "TrySetCanceled" or "SetCanceled" };
 
     private static void AnalyzeInvocation(OperationAnalysisContext ctx)
     {

@@ -76,6 +76,13 @@ ritsu.hc002.allowed_types = MyApp.Endpoints
 ritsu.unity002.allowed_types = MyGame.GameLog
 ```
 
+ほかの設定:
+
+```ini
+ritsu.time010.utc_offsets = 9, -9            # UtcNow.AddHours(n) でタイムゾーンとみなす時間（既定: 9, -9）
+ritsu.hc001.excluded_names = LegacyId        # マスタ ID ではない名前を追加する（StatusCode、ExitCode などは組み込み済み）
+```
+
 DOC002 の上限は `.editorconfig` で設定する。
 
 ```ini

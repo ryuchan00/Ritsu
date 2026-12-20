@@ -54,6 +54,10 @@ public class ConditionalArgumentAnalyzerTests
 
                 var literal = "literal";
                 GameLog.Warning(literal);
+
+                var list = new System.Collections.Generic.List<int> { 1 };
+                var removed = list.Remove(1);
+                System.Diagnostics.Debug.Assert(removed);
             }
         }
         """);

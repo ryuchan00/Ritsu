@@ -15,7 +15,7 @@ import re
 import subprocess
 import sys
 
-DEFAULT_PREFIXES = "TIME,AI,ASYNC,DB,DOC,PERF,UNITY"
+DEFAULT_PREFIXES = "TIME,AI,ASYNC,DB,DOC,PERF,UNITY,HC,API,CFG,LINQ"
 WARNING = re.compile(
     r"^\s*(?P<file>[^\s(][^(]*?)\((?P<line>\d+),(?P<col>\d+)(?:,\d+,\d+)?\):\s*"
     r"(?P<level>warning|error)\s+(?P<id>[A-Z]+\d+):\s*(?P<message>.*?)(?:\s+\[[^\]]*\])?\s*$"
@@ -31,9 +31,12 @@ def changed_lines(base):
     """{relative path: set of line numbers added or changed on the HEAD side}."""
     result = {}
     current = None
-    for line in git("diff", "--unified=0", "--no-color", f"{base}...HEAD").splitlines():
+    # core.quotepath=off keeps non-ASCII names readable; names with spaces end with a tab.
+    for line in git("-c", "core.quotepath=off", "diff", "--unified=0", "--no-color", f"{base}...HEAD").splitlines():
         if line.startswith("+++ "):
-            path = line[4:]
+            path = line[4:].rstrip("\t")
+            if len(path) >= 2 and path[0] == '"' and path[-1] == '"':
+                path = path[1:-1].replace('\\"', '"').replace("\\\\", "\\")
             current = None if path == "/dev/null" else path[2:] if path.startswith("b/") else path
             if current is not None:
                 result.setdefault(current, set())

@@ -35,6 +35,7 @@ public class CancellationTokenAnalyzerTests
             [Fact] public async Task Test() => await Task.Yield();
             static async Task Main() => await Task.Yield();
             public int Sync() => 1;
+            private async void SaveButton_Click(object sender, EventArgs e) => await Task.Yield();
         }
         """);
 

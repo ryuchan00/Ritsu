@@ -26,6 +26,18 @@ public class HardcodedTimeZoneAnalyzerTests
             DateTime D(DateTime utc, TimeZoneInfo zone) => TimeZoneInfo.ConvertTimeFromUtc(utc, zone);
             DateTime E() => DateTime.Now.AddHours(1);
             DateTimeOffset F(DateTimeOffset v, TimeSpan offset) => v.ToOffset(offset);
+            DateTime G() => DateTime.UtcNow.AddHours(1);
+            DateTime H() => DateTime.UtcNow.AddHours(-24);
         }
         """);
+
+    [Fact]
+    public Task Uses_configured_offsets() => V.VerifyAsync("""
+        using System;
+        class C
+        {
+            DateTime A() => {|TIME010:DateTime.UtcNow.AddHours(8)|};
+            DateTime B() => DateTime.UtcNow.AddHours(9);
+        }
+        """, editorConfig: "ritsu.time010.utc_offsets = 8");
 }

@@ -27,6 +27,7 @@ public class FirstWithoutContextAnalyzerTests
             IEnumerable<int> G(List<int> xs) => xs.GroupBy(x => x % 2).Select(g => g.First() + g.OrderBy(x => -x).First());
             IEnumerable<int> H(List<int> xs) => xs.GroupBy(x => x % 2).Select(g => {|LINQ001:g.First(x => x > 5)|});
             [Fact] public void Test() { var x = new List<int> { 1 }.First(); }
+            IQueryable<int> Q(IQueryable<List<int>> orders) => orders.Select(o => o.First());
         }
         """);
 }

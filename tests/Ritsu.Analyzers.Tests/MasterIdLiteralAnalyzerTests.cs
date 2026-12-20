@@ -35,6 +35,9 @@ public class MasterIdLiteralAnalyzerTests
             bool A(Item item, Master master) =>
                 item.ItemId == 0 || item.ItemId == -1 || item.Kind == Kind.Weapon ||
                 item.ItemId == master.SwordId || item.Count == 3;
+
+            bool B(int StatusCode, int exitCode, ulong userId, int legacyId) =>
+                StatusCode == 404 || exitCode != 1 || userId == ulong.MaxValue || legacyId == 7;
         }
-        """);
+        """, editorConfig: "ritsu.hc001.excluded_names = legacyId");
 }

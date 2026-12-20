@@ -80,6 +80,13 @@ ritsu.hc002.allowed_types = MyApp.Endpoints
 ritsu.unity002.allowed_types = MyGame.GameLog
 ```
 
+Other options:
+
+```ini
+ritsu.time010.utc_offsets = 9, -9            # hours that mean a time zone in UtcNow.AddHours(n) (default: 9, -9)
+ritsu.hc001.excluded_names = LegacyId        # more names that are not master IDs (StatusCode, ExitCode, ... are built in)
+```
+
 Set the DOC002 limit in `.editorconfig`:
 
 ```ini

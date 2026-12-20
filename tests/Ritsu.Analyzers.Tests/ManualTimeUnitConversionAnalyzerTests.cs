@@ -30,6 +30,7 @@ public class ManualTimeUnitConversionAnalyzerTests
             int D(int[] seconds) => seconds.Length * 60;
             int E(int administrator) => administrator * 60;
             int F(int minutes) => minutes + 60;
+            int G(int minWidth, int minPrice) => minWidth * 24 + minPrice * 1000;
             const int SecondsPerDay = 60 * 60 * 24;
         }
         """);

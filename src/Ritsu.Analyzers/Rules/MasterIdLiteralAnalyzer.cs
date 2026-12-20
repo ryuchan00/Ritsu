@@ -17,9 +17,10 @@ namespace Ritsu.Analyzers.Rules;
 ///   reward.RewardCode switch { 200 => ..., _ => ... }
 ///
 /// Not reported:
-///   if (item.ItemId == 0) / == -1            // "not set"
+///   if (item.ItemId == 0) / == -1 / == int.MaxValue   // "not set" and other sentinels
 ///   if (item.Kind == ItemKind.Weapon)        // enums
 ///   if (item.ItemId == master.SwordId)       // compared with a value from master data
+///   StatusCode, ExitCode, ErrorCode, KeyCode, ThreadId and similar names (add more with ritsu.hc001.excluded_names)
 ///   test code
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -29,6 +30,11 @@ public sealed class MasterIdLiteralAnalyzer : DiagnosticAnalyzer
         Resources.Descriptor(DiagnosticIds.MasterIdLiteral, Categories.Maintainability, DiagnosticSeverity.Warning);
 
     private static readonly Regex IdName = new(@"(Id|ID|Code|_id|_code)$|^(id|code)$", RegexOptions.Compiled);
+
+    /// <summary>Names that end with Id or Code but are not master data. More can be added with ritsu.hc001.excluded_names.</summary>
+    private static readonly ImmutableHashSet<string> NotMasterIds = ImmutableHashSet.Create(System.StringComparer.OrdinalIgnoreCase,
+        "StatusCode", "ExitCode", "ErrorCode", "HResult", "KeyCode", "ThreadId", "ManagedThreadId", "ProcessId",
+        "EventId", "SessionId", "RequestId", "TraceId", "SpanId", "CorrelationId", "ResultCode", "ReturnCode", "ResponseCode");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 
@@ -47,11 +53,11 @@ public sealed class MasterIdLiteralAnalyzer : DiagnosticAnalyzer
                 if (op.OperatorKind is not (BinaryOperatorKind.Equals or BinaryOperatorKind.NotEquals)) return;
                 if (TestCode.HasTestAttribute(ctx.ContainingSymbol)) return;
 
-                if (IdNameOf(op.LeftOperand) is { } left && IsIdConstant(op.RightOperand))
+                if (IdNameOf(op.LeftOperand, Excluded(ctx)) is { } left && IsIdConstant(op.RightOperand))
                 {
                     ctx.ReportDiagnostic(Diagnostic.Create(Rule, op.Syntax.GetLocation(), left, op.RightOperand.Syntax.ToString()));
                 }
-                else if (IdNameOf(op.RightOperand) is { } right && IsIdConstant(op.LeftOperand))
+                else if (IdNameOf(op.RightOperand, Excluded(ctx)) is { } right && IsIdConstant(op.LeftOperand))
                 {
                     ctx.ReportDiagnostic(Diagnostic.Create(Rule, op.Syntax.GetLocation(), right, op.LeftOperand.Syntax.ToString()));
                 }
@@ -60,14 +66,14 @@ public sealed class MasterIdLiteralAnalyzer : DiagnosticAnalyzer
             start.RegisterOperationAction(ctx =>
             {
                 var op = (IIsPatternOperation)ctx.Operation;
-                if (IdNameOf(op.Value) is not { } name || TestCode.HasTestAttribute(ctx.ContainingSymbol)) return;
+                if (IdNameOf(op.Value, Excluded(ctx)) is not { } name || TestCode.HasTestAttribute(ctx.ContainingSymbol)) return;
                 ReportPatterns(ctx, op.Pattern, name);
             }, OperationKind.IsPattern);
 
             start.RegisterOperationAction(ctx =>
             {
                 var op = (ISwitchOperation)ctx.Operation;
-                if (IdNameOf(op.Value) is not { } name || TestCode.HasTestAttribute(ctx.ContainingSymbol)) return;
+                if (IdNameOf(op.Value, Excluded(ctx)) is not { } name || TestCode.HasTestAttribute(ctx.ContainingSymbol)) return;
                 foreach (var section in op.Cases)
                 {
                     foreach (var clause in section.Clauses)
@@ -87,10 +93,18 @@ public sealed class MasterIdLiteralAnalyzer : DiagnosticAnalyzer
             start.RegisterOperationAction(ctx =>
             {
                 var op = (ISwitchExpressionOperation)ctx.Operation;
-                if (IdNameOf(op.Value) is not { } name || TestCode.HasTestAttribute(ctx.ContainingSymbol)) return;
+                if (IdNameOf(op.Value, Excluded(ctx)) is not { } name || TestCode.HasTestAttribute(ctx.ContainingSymbol)) return;
                 foreach (var arm in op.Arms) ReportPatterns(ctx, arm.Pattern, name);
             }, OperationKind.SwitchExpression);
         });
+    }
+
+    private static ImmutableHashSet<string> Excluded(OperationAnalysisContext ctx)
+    {
+        var options = ctx.Options.AnalyzerConfigOptionsProvider.GetOptions(ctx.Operation.Syntax.SyntaxTree);
+        if (!options.TryGetValue("ritsu.hc001.excluded_names", out var value)) return ImmutableHashSet<string>.Empty;
+        return ImmutableHashSet.CreateRange(System.StringComparer.OrdinalIgnoreCase,
+            System.Linq.Enumerable.Where(System.Linq.Enumerable.Select(value.Split(','), x => x.Trim()), x => x.Length > 0));
     }
 
     private static void ReportPatterns(OperationAnalysisContext ctx, IPatternOperation pattern, string name)
@@ -104,7 +118,7 @@ public sealed class MasterIdLiteralAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    private static string? IdNameOf(IOperation operation)
+    private static string? IdNameOf(IOperation operation, ImmutableHashSet<string> excluded)
     {
         var op = operation.WalkDownConversion();
         if (op.Type is null || !IsInteger(op.Type)) return null;
@@ -116,7 +130,7 @@ public sealed class MasterIdLiteralAnalyzer : DiagnosticAnalyzer
             IParameterReferenceOperation p => p.Parameter.Name,
             _ => null,
         };
-        return name is not null && IdName.IsMatch(name) ? name : null;
+        return name is not null && IdName.IsMatch(name) && !NotMasterIds.Contains(name) && !excluded.Contains(name) ? name : null;
     }
 
     private static bool IsIdConstant(IOperation operation)
@@ -124,6 +138,8 @@ public sealed class MasterIdLiteralAnalyzer : DiagnosticAnalyzer
         var op = operation.WalkDownConversion();
         if (!op.ConstantValue.HasValue || op.ConstantValue.Value is null) return false;
         if (op.Type is null || !IsInteger(op.Type)) return false;
+        if (op is IFieldReferenceOperation { Field.Name: "MaxValue" or "MinValue" }) return false;   // sentinels
+        if (op.ConstantValue.Value is ulong u) return u != 0;   // larger than long.MaxValue possible
         var value = System.Convert.ToInt64(op.ConstantValue.Value, System.Globalization.CultureInfo.InvariantCulture);
         return value != 0 && value != -1;
     }

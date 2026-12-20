@@ -18,7 +18,8 @@ namespace Ritsu.Analyzers.Rules;
 ///   GameLog.Warning($"HP: {hp}, pos: {transform.position}");
 ///
 /// Reported only when the local is used by that one call and nothing else, and its initializer does
-/// work (string interpolation, concatenation, or a method call). Debug.Assert and Debug.WriteLine are
+/// work without side effects (string interpolation, concatenation, ToString, string.Format/Concat/Join).
+/// Other calls are not reported: var ok = cache.TryAdd(k, v); Debug.Assert(ok); must keep TryAdd outside the Assert. Debug.Assert and Debug.WriteLine are
 /// [Conditional] too, so this also applies outside Unity.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -87,7 +88,10 @@ public sealed class ConditionalArgumentAnalyzer : DiagnosticAnalyzer
         {
             IInterpolatedStringOperation => true,
             IBinaryOperation { OperatorKind: BinaryOperatorKind.Add } b => b.Type?.SpecialType == SpecialType.System_String,
-            IInvocationOperation => true,
+            // Only side-effect-free builders: moving any other call into the argument would remove it from release builds.
+            IInvocationOperation { TargetMethod.Name: "ToString" } => true,
+            IInvocationOperation i => i.TargetMethod.ContainingType.SpecialType == SpecialType.System_String &&
+                                      i.TargetMethod.Name is "Format" or "Concat" or "Join",
             _ => false,
         };
         if (!doesWork) return false;

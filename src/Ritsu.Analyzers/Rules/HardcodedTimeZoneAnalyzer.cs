@@ -12,12 +12,13 @@ namespace Ritsu.Analyzers.Rules;
 ///   TimeZoneInfo.FindSystemTimeZoneById("Tokyo Standard Time")   // also fails on Linux, which uses "Asia/Tokyo"
 ///   new DateTimeOffset(dateTime, TimeSpan.FromHours(9))
 ///   value.ToOffset(new TimeSpan(9, 0, 0))
-///   DateTime.UtcNow.AddHours(9)                                   // converting UTC to JST by hand
+///   DateTime.UtcNow.AddHours(9)                                   // converting UTC to JST by hand (offsets: ritsu.time010.utc_offsets, default 9 and -9)
 ///
 /// Not reported:
 ///   TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZoneId)      // from configuration
 ///   new DateTimeOffset(dateTime, TimeSpan.Zero)                   // UTC
 ///   TimeZoneInfo.ConvertTimeFromUtc(utc, zone)
+///   DateTime.UtcNow.AddHours(1)                                   // an expiry, not a time zone
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class HardcodedTimeZoneAnalyzer : DiagnosticAnalyzer
@@ -63,7 +64,8 @@ public sealed class HardcodedTimeZoneAnalyzer : DiagnosticAnalyzer
 
                 // DateTime.UtcNow.AddHours(9)
                 if (method.Name == "AddHours" && op.Instance is { } instance && IsUtc(instance) &&
-                    op.Arguments.Length == 1 && op.Arguments[0].Value.ConstantValue.HasValue)
+                    op.Arguments.Length == 1 && op.Arguments[0].Value.ConstantValue.HasValue &&
+                    IsUtcOffset(ctx, op.Arguments[0].Value.ConstantValue.Value))
                 {
                     ctx.ReportDiagnostic(Diagnostic.Create(Rule, op.Syntax.GetLocation(), op.Syntax.ToString()));
                 }
@@ -91,6 +93,25 @@ public sealed class HardcodedTimeZoneAnalyzer : DiagnosticAnalyzer
         var op = value.WalkDownConversion();
         if (op is IFieldReferenceOperation) return false;
         return symbols.IsConstantTimeValue(op) && !op.ConstantValue.HasValue;
+    }
+
+    /// <summary>
+    /// Hours that mean "a time zone" rather than "an hour later". Default 9 (JST) and -9;
+    /// set others with ritsu.time010.utc_offsets = 9, 8, -5
+    /// </summary>
+    private static bool IsUtcOffset(OperationAnalysisContext ctx, object? value)
+    {
+        if (value is null) return false;
+        var hours = System.Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture);
+        var offsets = new[] { 9.0, -9.0 };
+        var options = ctx.Options.AnalyzerConfigOptionsProvider.GetOptions(ctx.Operation.Syntax.SyntaxTree);
+        if (options.TryGetValue("ritsu.time010.utc_offsets", out var configured))
+        {
+            offsets = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(
+                System.Linq.Enumerable.Where(configured.Split(','), x => double.TryParse(x.Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _)),
+                x => double.Parse(x.Trim(), System.Globalization.CultureInfo.InvariantCulture)));
+        }
+        return System.Array.IndexOf(offsets, hours) >= 0;
     }
 
     private static bool IsUtc(IOperation instance) => instance.WalkDownConversion() switch

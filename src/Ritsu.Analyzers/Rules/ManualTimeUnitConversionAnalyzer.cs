@@ -19,10 +19,10 @@ namespace Ritsu.Analyzers.Rules;
 ///   count * 60                          // the name has no time unit
 ///   seconds.Length * 60                 // the unit word is not on the operand itself (Length)
 ///
-/// Known false positive: "Min" meaning minimum (MinSize * 1000). Rename it (MinimumSize) or suppress.
+/// "min" is not a unit word, because it usually means minimum (minWidth); write Minutes instead.
 ///
 /// A name counts when one of its words (camelCase, PascalCase or snake_case) is a time unit:
-/// second(s), sec(s), minute(s), min(s), hour(s), hr(s), day(s), millisecond(s), millis, msec, ms.
+/// second(s), sec(s), minute(s), hour(s), hr(s), day(s), millisecond(s), millis, msec, ms.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ManualTimeUnitConversionAnalyzer : DiagnosticAnalyzer
@@ -36,7 +36,7 @@ public sealed class ManualTimeUnitConversionAnalyzer : DiagnosticAnalyzer
 
     private static readonly ImmutableHashSet<string> UnitWords = ImmutableHashSet.Create(
         System.StringComparer.OrdinalIgnoreCase,
-        "second", "seconds", "sec", "secs", "minute", "minutes", "min", "mins", "hour", "hours", "hr", "hrs",
+        "second", "seconds", "sec", "secs", "minute", "minutes", "hour", "hours", "hr", "hrs",
         "day", "days", "millisecond", "milliseconds", "millis", "msec", "ms");
 
     private static readonly Regex Words = new(@"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+", RegexOptions.Compiled);

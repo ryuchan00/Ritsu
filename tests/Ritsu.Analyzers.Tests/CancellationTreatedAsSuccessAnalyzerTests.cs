@@ -41,6 +41,18 @@ public class CancellationTreatedAsSuccessAnalyzerTests
                 try { await Task.Delay(1, ct); }
                 catch (OperationCanceledException) { Console.WriteLine("cleanup"); throw; }
                 if (!ct.IsCancellationRequested) Console.WriteLine("running");
+                try { await Task.Delay(1, ct); }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+            }
+            Task B(CancellationToken ct)
+            {
+                if (ct.IsCancellationRequested) return Task.FromCanceled(ct);
+                return Task.CompletedTask;
+            }
+            Task<int> D(CancellationToken ct, TaskCompletionSource<int> tcs)
+            {
+                if (ct.IsCancellationRequested) { tcs.TrySetCanceled(ct); return tcs.Task; }
+                return tcs.Task;
             }
             static async Task Main() { try { await Task.Delay(1); } catch (OperationCanceledException) { } }
         }
