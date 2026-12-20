@@ -5,9 +5,10 @@
 チームの規律をコードに課す C# lint（Roslyn Analyzer）。NuGet パッケージ `Ritsu.Analyzers` として配布する。
 AI や人が書いたコードに、チーム固有の約束を機械的に守らせることを目的にする。
 
-現在のルール群は 2 つある。
+現在のルール群は 3 つある。
 
-- **TIME**: 時刻のハードコードと、マスタデータで持つべき時刻がコードに埋まっている箇所
+- **TIME**: 時刻のハードコード、マスタデータで持つべき時刻、システム時計を直接読むコードやテスト
+- **DB**: データベースアクセスのパターン（ループの中のクエリ、いわゆる N+1）
 - **AI**: 既存の linter が見逃す、AI が書いたコードのクセ（省略の目印コメント、仮実装、ビルドを通すための警告や例外の握りつぶし）
 
 考え方は「プロンプトより規約」である。チームの規約をプロンプトで AI に頼むのではなく、ビルドが AI に伝える。
@@ -21,6 +22,9 @@ AI や人が書いたコードに、チーム固有の約束を機械的に守�
 | TIME002 | 現在時刻の時・分・曜日などを定数と比較している | `now.Hour >= 10`、`now.TimeOfDay < new TimeSpan(18, 0, 0)`、`now.DayOfWeek == DayOfWeek.Sunday`、`now.Hour is >= 10 and < 18`、`switch (now.Hour)` |
 | TIME003 | 時刻・日付の形をした文字列リテラル | `const string X = "18:00"`、`"2025/1/1"`、`"2025-01-01T10:00:00+09:00"`、`"2025年1月1日"`、`"18時30分"` |
 | TIME004 | 「その日の◯時」を定数で組み立てている | `DateTime.Today.AddHours(18)`、`now.Date.Add(TimeSpan.FromHours(9))`、`DateTime.Today + new TimeSpan(18, 0, 0)` |
+| TIME005 | 本体コードでシステム時計を直接読んでいる（`TimeProvider` を使う） | `DateTime.Now`、`DateTime.UtcNow`、`DateTime.Today`、`DateTimeOffset.UtcNow` |
+| TIME006 | テストが現在時刻に依存している（`FakeTimeProvider` を使う） | テストプロジェクトや `[Fact]`/`[Test]`/`[TestMethod]` の中の `DateTime.Now`、`TimeProvider.System` |
+| DB001 | ループの中のデータベースアクセス（N+1） | `foreach (...) db.Users.First(...)`、`ids.Select(id => db.Users.Find(id))`、ループ内の `SaveChanges`、ADO.NET の `Execute*`、Dapper の `Query*` |
 | AI001 | 省略したコードの代わりに置かれたコメント | `// ... existing code ...`、`// Add your logic here`、`// TODO: implement`、`// 以下省略`、`// ここに処理を書く` |
 | AI002 | 手抜きを認めるコメント | `// In a real application, ...`、`// For simplicity, ...`、`// 本番では〜`、`// 簡略化のため` |
 | AI003 | 残された仮実装 | `throw new NotImplementedException()` |
@@ -28,6 +32,14 @@ AI や人が書いたコードに、チーム固有の約束を機械的に守�
 | AI005 | Justification の無い `[SuppressMessage]` | `[SuppressMessage("Usage", "CA2201")]`、`Justification = "<Pending>"` |
 | AI006 | 値に付けた null 免除演算子 | `user!.Name`、`Find(id)!`（初期化子の `= null!` と `= default!` は許可） |
 | AI007 | 例外を握りつぶす catch | `catch { }`、`catch (Exception) { return null; }`、`catch { continue; }` |
+
+DB001 は EF Core（実行される `IQueryable` の `ToList`、`First`、`Any`、`Find` など、および `SaveChanges`）、
+ADO.NET のコマンド、Dapper を認識する。ループとみなすのは `for`/`foreach`/`while`/`do` の本体と条件式、
+LINQ to Objects・`List.ForEach`・`Parallel.ForEach` に渡したラムダである。`IQueryable` のラムダ内のクエリは
+同じ SQL に変換されるので報告しない。
+
+TIME005 は `TimeProvider.System` を許可する（本物の時計を登録する方法だから）。xUnit・NUnit・MSTest・TUnit を
+参照するプロジェクト、またはテスト属性の付いたメソッドやクラスはテストコードとみなし、代わりに TIME006 を適用する。
 
 TIME ルールが意図的に検出しないもの（誤検知を避けるため）:
 
@@ -122,7 +134,6 @@ dotnet_diagnostic.TIME003.severity = none
 | 属性内の時刻 | `[Schedule("0 18 * * *")]`、`[Range(typeof(DateTime), "2025/1/1", ...)]` | cron 式の判定が必要 |
 | Unix 時刻らしき整数 | `1735657200` | 誤検知が多いので桁数と範囲で絞る |
 | 日数・月の定数比較 | `now.Day == 1`、`now.Month is 12` | TIME002 に Day / Month を足すかを検討 |
-| `DateTime.Now` の直接使用 | `DateTime.Now` | テスト容易性のため `TimeProvider` を使わせる |
 | 通すために弱められたテスト | アサーションの無いテスト、`Assert.True(true)`、`[Fact(Skip = ...)]` | AI 系 |
 | 特定の入力だけの特別扱い | `if (id == 12345) return ...;` | AI 系。テストを通すために足されがち |
 | URL・パス・環境名の直書き | `"https://api.example.com"`、`@"C:\data"`、`env == "Production"` | 設定に置くべき値 |

@@ -6,9 +6,10 @@ Ritsu is a set of custom Roslyn analyzers for C#, distributed as the NuGet packa
 "Ritsu" (律) is Japanese for "rule" or "discipline". It enforces team conventions on code
 written by people and AI alike, so that the rules hold without relying on review.
 
-It has two rule sets so far:
+It has three rule sets so far:
 
-- **TIME**: hardcoded times, and times that belong in master data but are embedded in code.
+- **TIME**: hardcoded times, times that belong in master data, and code or tests that read the system clock.
+- **DB**: database access patterns, such as queries inside loops (N+1).
 - **AI**: habits of AI-written code that existing analyzers let through, such as placeholder comments,
   stubs, and warnings or exceptions silenced to make the build pass.
 
@@ -24,6 +25,9 @@ the build output can fix the code by itself.
 | TIME002 | The hour, minute or day of week of a time compared with a constant | `now.Hour >= 10`, `now.TimeOfDay < new TimeSpan(18, 0, 0)`, `now.DayOfWeek == DayOfWeek.Sunday`, `now.Hour is >= 10 and < 18`, `switch (now.Hour)` |
 | TIME003 | A string literal shaped like a date or time | `const string X = "18:00"`, `"2025/1/1"`, `"2025-01-01T10:00:00+09:00"`, `"2025年1月1日"`, `"18時30分"` |
 | TIME004 | A time of day built by adding constants to midnight | `DateTime.Today.AddHours(18)`, `now.Date.Add(TimeSpan.FromHours(9))`, `DateTime.Today + new TimeSpan(18, 0, 0)` |
+| TIME005 | The system clock read directly in production code (use `TimeProvider`) | `DateTime.Now`, `DateTime.UtcNow`, `DateTime.Today`, `DateTimeOffset.UtcNow` |
+| TIME006 | A test that depends on the current time (use `FakeTimeProvider`) | `DateTime.Now` or `TimeProvider.System` in a test project or a `[Fact]`/`[Test]`/`[TestMethod]` |
+| DB001 | A database call inside a loop (N+1) | `foreach (...) db.Users.First(...)`, `ids.Select(id => db.Users.Find(id))`, `SaveChanges` in a loop, ADO.NET `Execute*`, Dapper `Query*` |
 | AI001 | A comment that stands in for omitted code | `// ... existing code ...`, `// Add your logic here`, `// TODO: implement`, `// 以下省略` |
 | AI002 | A comment that excuses a shortcut | `// In a real application, ...`, `// For simplicity, ...`, `// 本番では〜` |
 | AI003 | A stub left in place | `throw new NotImplementedException()` |
@@ -31,6 +35,14 @@ the build output can fix the code by itself.
 | AI005 | `[SuppressMessage]` without a Justification | `[SuppressMessage("Usage", "CA2201")]`, `Justification = "<Pending>"` |
 | AI006 | The null-forgiving operator on a value | `user!.Name`, `Find(id)!` (`= null!` and `= default!` initializers are allowed) |
 | AI007 | A catch block that swallows the exception | `catch { }`, `catch (Exception) { return null; }`, `catch { continue; }` |
+
+DB001 knows EF Core (any `IQueryable` that is run: `ToList`, `First`, `Any`, `Find`, ... and `SaveChanges`),
+ADO.NET commands and Dapper. A loop is the body or condition of `for`/`foreach`/`while`/`do`, or a lambda passed to
+LINQ to Objects, `List.ForEach` or `Parallel.ForEach`. A query inside an `IQueryable` lambda is not reported,
+because it is translated into the same SQL query.
+
+TIME005 allows `TimeProvider.System` (that is how the real clock is registered). Test code is a project that
+references xUnit, NUnit, MSTest or TUnit, or a method or class with a test attribute; there TIME006 applies instead.
 
 TIME rules do not report these, on purpose, to avoid false positives:
 
@@ -129,7 +141,6 @@ and the repository secret `NUGET_USER` set to the nuget.org user name.
 | Times inside attributes | `[Schedule("0 18 * * *")]`, `[Range(typeof(DateTime), "2025/1/1", ...)]` | Needs cron expression parsing |
 | Integers that look like Unix times | `1735657200` | Noisy; narrow by digit count and range |
 | Day and month compared with constants | `now.Day == 1`, `now.Month is 12` | Consider adding Day / Month to TIME002 |
-| Direct use of `DateTime.Now` | `DateTime.Now` | Require `TimeProvider` for testability |
 | Tests weakened to pass | tests with no assertion, `Assert.True(true)`, `[Fact(Skip = ...)]` | AI series |
 | Special cases for specific inputs | `if (id == 12345) return ...;` | AI series; often added to make a test pass |
 | Hardcoded URLs, paths and environment names | `"https://api.example.com"`, `@"C:\data"`, `env == "Production"` | Belong in configuration |

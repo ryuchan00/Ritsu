@@ -1,7 +1,7 @@
 // A sample to see Ritsu at work. Run dotnet build to get a warning on each marked line.
 
 var shop = new Shop();
-Console.WriteLine(shop.IsOpen(DateTime.Now));
+Console.WriteLine(shop.IsOpen(DateTime.Now));                              // TIME005
 
 class Shop
 {
@@ -14,7 +14,7 @@ class Shop
         if (now.DayOfWeek == DayOfWeek.Sunday) return false;               // TIME002
         if (now.Hour < OpenHour) return false;                             // TIME002
 
-        var close = DateTime.Today.AddHours(18);                           // TIME004
+        var close = DateTime.Today.AddHours(18);                           // TIME004, TIME005
         var close2 = DateTime.Parse(CloseTime);                            // (reported as TIME003 on CloseTime)
         return now < close && now < close2 && now >= CampaignStart;
     }

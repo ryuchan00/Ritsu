@@ -38,4 +38,13 @@
   <data name="AI007Title" xml:space="preserve"><value>例外を握りつぶしている</value></data>
   <data name="AI007Message" xml:space="preserve"><value>{0} の catch が例外を捨てています。ログに記録するか、再スローするか、より具体的な例外で包んでください。</value></data>
   <data name="AI007Description" xml:space="preserve"><value>空の catch や既定値を返すだけの catch は、失敗を呼び出し元からもログからも隠します。</value></data>
+  <data name="TIME005Title" xml:space="preserve"><value>システム時計を直接読んでいる</value></data>
+  <data name="TIME005Message" xml:space="preserve"><value>{0} はシステム時計を直接読んでいます。TimeProvider を注入して GetUtcNow() か GetLocalNow() を呼び、テストから時刻を制御できるようにしてください。</value></data>
+  <data name="TIME005Description" xml:space="preserve"><value>DateTime.Now を読むコードは、任意の時刻でテストできません。本番では TimeProvider.System を登録し、テストでは FakeTimeProvider を渡します。</value></data>
+  <data name="TIME006Title" xml:space="preserve"><value>テストが現在時刻に依存している</value></data>
+  <data name="TIME006Message" xml:space="preserve"><value>このテストは {0} を使っているため、実行する時刻によって結果が変わります。FakeTimeProvider（Microsoft.Extensions.TimeProvider.Testing）か固定の時刻を使ってください。</value></data>
+  <data name="TIME006Description" xml:space="preserve"><value>現在時刻を読むテストは、日付・時間帯・マシンのタイムゾーンによって成功したり失敗したりします。</value></data>
+  <data name="DB001Title" xml:space="preserve"><value>ループの中でデータベースにアクセスしている（N+1）</value></data>
+  <data name="DB001Message" xml:space="preserve"><value>{0} がループの 1 回ごとにデータベースにアクセスしています（N+1）。Include、Where(x =&gt; ids.Contains(x.Id))、ループ後に 1 回だけの SaveChanges などで、ループの外でまとめて取得・保存してください。</value></data>
+  <data name="DB001Description" xml:space="preserve"><value>要素ごとにクエリを投げると、往復の回数がデータ量に比例して増えます。開発環境では速く、本番では遅くなります。</value></data>
 </root>

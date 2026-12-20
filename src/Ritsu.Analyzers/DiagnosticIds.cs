@@ -5,6 +5,7 @@ namespace Ritsu.Analyzers;
 /// The prefix groups rules by category:
 ///   TIME = hardcoded dates and times
 ///   AI   = habits of AI-written code that existing analyzers let through
+///   DB   = database access patterns
 /// </summary>
 public static class DiagnosticIds
 {
@@ -19,6 +20,12 @@ public static class DiagnosticIds
 
     /// <summary>A time of day is built by adding constants to midnight (DateTime.Today.AddHours(18) and so on).</summary>
     public const string TimeOfDayFromConstant = "TIME004";
+
+    /// <summary>The system clock is read directly (DateTime.Now and so on) instead of through TimeProvider.</summary>
+    public const string CurrentTimeDirect = "TIME005";
+
+    /// <summary>A test depends on the current time.</summary>
+    public const string CurrentTimeInTest = "TIME006";
 
     /// <summary>A comment that stands in for omitted code ("... existing code ...", "Add your logic here").</summary>
     public const string PlaceholderComment = "AI001";
@@ -40,10 +47,14 @@ public static class DiagnosticIds
 
     /// <summary>A catch block that swallows the exception.</summary>
     public const string SwallowedException = "AI007";
+
+    /// <summary>A database query or save inside a loop (N+1).</summary>
+    public const string QueryInLoop = "DB001";
 }
 
 internal static class Categories
 {
     public const string Maintainability = "Maintainability";
     public const string Reliability = "Reliability";
+    public const string Performance = "Performance";
 }

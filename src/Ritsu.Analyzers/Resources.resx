@@ -38,4 +38,13 @@
   <data name="AI007Title" xml:space="preserve"><value>Exception is swallowed</value></data>
   <data name="AI007Message" xml:space="preserve"><value>This catch of {0} discards the exception. Log it, rethrow it, or wrap it in a more specific exception.</value></data>
   <data name="AI007Description" xml:space="preserve"><value>An empty catch block, or one that only returns a default value, hides the failure from callers and from logs.</value></data>
+  <data name="TIME005Title" xml:space="preserve"><value>System clock is read directly</value></data>
+  <data name="TIME005Message" xml:space="preserve"><value>{0} reads the system clock directly. Inject TimeProvider and call GetUtcNow() or GetLocalNow() instead, so that tests can control the time.</value></data>
+  <data name="TIME005Description" xml:space="preserve"><value>Code that reads DateTime.Now cannot be tested at a chosen time. Register TimeProvider.System in production and pass FakeTimeProvider in tests.</value></data>
+  <data name="TIME006Title" xml:space="preserve"><value>Test depends on the current time</value></data>
+  <data name="TIME006Message" xml:space="preserve"><value>This test uses {0}, so its result depends on when it runs. Use FakeTimeProvider (Microsoft.Extensions.TimeProvider.Testing) or a fixed time.</value></data>
+  <data name="TIME006Description" xml:space="preserve"><value>Tests that read the current time pass or fail depending on the date, the time of day and the time zone of the machine.</value></data>
+  <data name="DB001Title" xml:space="preserve"><value>Database is accessed inside a loop (N+1)</value></data>
+  <data name="DB001Message" xml:space="preserve"><value>{0} accesses the database on every iteration of the loop (N+1). Fetch or save the data in one batch outside the loop, for example with Include, Where(x =&gt; ids.Contains(x.Id)), or a single SaveChanges after the loop.</value></data>
+  <data name="DB001Description" xml:space="preserve"><value>One query per element makes the number of round trips grow with the data. It is fast in development and slow in production.</value></data>
 </root>
