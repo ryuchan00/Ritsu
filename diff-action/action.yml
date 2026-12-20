@@ -12,7 +12,7 @@ inputs:
   prefixes:
     description: Diagnostic ID prefixes to check, comma separated, or '*' for every warning.
     required: false
-    default: TIME,AI,ASYNC,DB,DOC,PERF,UNITY,HC,API,CFG,LINQ
+    default: TIME,AI,ASYNC,DB,DOC,PERF,UNITY,HC,API,CFG,LINQ,STYLE
   fail:
     description: Fail the step when warnings are found on changed lines.
     required: false
