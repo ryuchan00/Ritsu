@@ -47,4 +47,10 @@
   <data name="DB001Title" xml:space="preserve"><value>Database is accessed inside a loop (N+1)</value></data>
   <data name="DB001Message" xml:space="preserve"><value>{0} accesses the database on every iteration of the loop (N+1). Fetch or save the data in one batch outside the loop, for example with Include, Where(x =&gt; ids.Contains(x.Id)), or a single SaveChanges after the loop.</value></data>
   <data name="DB001Description" xml:space="preserve"><value>One query per element makes the number of round trips grow with the data. It is fast in development and slow in production.</value></data>
+  <data name="DOC001Title" xml:space="preserve"><value>Escaped angle bracket in a comment</value></data>
+  <data name="DOC001Message" xml:space="preserve"><value>The comment uses {0}, which is hard to read in the source. In XML doc comments use &lt;see cref="List{{T}}"/&gt;, &lt;typeparamref name="T"/&gt; or &lt;c&gt;...&lt;/c&gt;; write &gt; as is (XML does not need it escaped), and in ordinary comments write &lt; and &gt; directly.</value></data>
+  <data name="DOC001Description" xml:space="preserve"><value>Entities such as &amp;lt; make comments hard to read in the editor. XML doc comments have tags for type references and code, and ordinary comments are not XML at all.</value></data>
+  <data name="DOC002Title" xml:space="preserve"><value>Comment is too long</value></data>
+  <data name="DOC002Message" xml:space="preserve"><value>This comment is {0} lines long (limit: {1}). Shorten it: keep the reason the code is written this way, and move longer explanations to the documentation.</value></data>
+  <data name="DOC002Description" xml:space="preserve"><value>Long comments go out of date and hide the code. The limit is set with ritsu.doc002.max_lines in .editorconfig.</value></data>
 </root>

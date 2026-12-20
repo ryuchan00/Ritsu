@@ -6,6 +6,7 @@ namespace Ritsu.Analyzers;
 ///   TIME = hardcoded dates and times
 ///   AI   = habits of AI-written code that existing analyzers let through
 ///   DB   = database access patterns
+///   DOC  = comments
 /// </summary>
 public static class DiagnosticIds
 {
@@ -50,6 +51,12 @@ public static class DiagnosticIds
 
     /// <summary>A database query or save inside a loop (N+1).</summary>
     public const string QueryInLoop = "DB001";
+
+    /// <summary>An escaped angle bracket (&amp;lt; &amp;gt;) in a comment.</summary>
+    public const string EscapedAngleBracket = "DOC001";
+
+    /// <summary>A comment block longer than the configured number of lines.</summary>
+    public const string CommentTooLong = "DOC002";
 }
 
 internal static class Categories

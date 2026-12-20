@@ -18,3 +18,5 @@ AI005 | Reliability | Warning | SuppressMessageWithoutJustificationAnalyzer
 AI006 | Reliability | Warning | NullForgivingAnalyzer
 AI007 | Reliability | Warning | SwallowedExceptionAnalyzer
 DB001 | Performance | Warning | QueryInLoopAnalyzer
+DOC001 | Maintainability | Warning | CommentEscapeAnalyzer
+DOC002 | Maintainability | Warning | CommentLengthAnalyzer

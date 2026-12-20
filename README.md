@@ -6,10 +6,11 @@ Ritsu is a set of custom Roslyn analyzers for C#, distributed as the NuGet packa
 "Ritsu" (律) is Japanese for "rule" or "discipline". It enforces team conventions on code
 written by people and AI alike, so that the rules hold without relying on review.
 
-It has three rule sets so far:
+It has four rule sets so far:
 
 - **TIME**: hardcoded times, times that belong in master data, and code or tests that read the system clock.
 - **DB**: database access patterns, such as queries inside loops (N+1).
+- **DOC**: comments that are hard to read, such as escaped angle brackets and very long blocks.
 - **AI**: habits of AI-written code that existing analyzers let through, such as placeholder comments,
   stubs, and warnings or exceptions silenced to make the build pass.
 
@@ -28,6 +29,8 @@ the build output can fix the code by itself.
 | TIME005 | The system clock read directly in production code (use `TimeProvider`) | `DateTime.Now`, `DateTime.UtcNow`, `DateTime.Today`, `DateTimeOffset.UtcNow` |
 | TIME006 | A test that depends on the current time (use `FakeTimeProvider`) | `DateTime.Now` or `TimeProvider.System` in a test project or a `[Fact]`/`[Test]`/`[TestMethod]` |
 | DB001 | A database call inside a loop (N+1) | `foreach (...) db.Users.First(...)`, `ids.Select(id => db.Users.Find(id))`, `SaveChanges` in a loop, ADO.NET `Execute*`, Dapper `Query*` |
+| DOC001 | `&lt;` or `&gt;` in a comment | `/// Returns a List&lt;T&gt;.` (use `<see cref="List{T}"/>`), `/// x =&gt; x.Name` (`>` needs no escaping), `// a &lt; b` |
+| DOC002 | A comment block longer than the limit (10 lines by default) | consecutive `//` lines, a `/* */` comment or an XML doc comment; a header on the first line of the file is skipped |
 | AI001 | A comment that stands in for omitted code | `// ... existing code ...`, `// Add your logic here`, `// TODO: implement`, `// 以下省略` |
 | AI002 | A comment that excuses a shortcut | `// In a real application, ...`, `// For simplicity, ...`, `// 本番では〜` |
 | AI003 | A stub left in place | `throw new NotImplementedException()` |
@@ -40,6 +43,13 @@ DB001 knows EF Core (any `IQueryable` that is run: `ToList`, `First`, `Any`, `Fi
 ADO.NET commands and Dapper. A loop is the body or condition of `for`/`foreach`/`while`/`do`, or a lambda passed to
 LINQ to Objects, `List.ForEach` or `Parallel.ForEach`. A query inside an `IQueryable` lambda is not reported,
 because it is translated into the same SQL query.
+
+Set the DOC002 limit in `.editorconfig`:
+
+```ini
+[*.cs]
+ritsu.doc002.max_lines = 20
+```
 
 TIME005 allows `TimeProvider.System` (that is how the real clock is registered). Test code is a project that
 references xUnit, NUnit, MSTest or TUnit, or a method or class with a test attribute; there TIME006 applies instead.

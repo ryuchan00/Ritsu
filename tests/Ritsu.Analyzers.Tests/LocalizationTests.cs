@@ -18,6 +18,8 @@ public class LocalizationTests
         CurrentTimeAnalyzer.DirectRule,
         CurrentTimeAnalyzer.TestRule,
         QueryInLoopAnalyzer.Rule,
+        CommentEscapeAnalyzer.Rule,
+        CommentLengthAnalyzer.Rule,
         AICommentAnalyzer.PlaceholderRule,
         AICommentAnalyzer.ExcuseRule,
         NotImplementedStubAnalyzer.Rule,

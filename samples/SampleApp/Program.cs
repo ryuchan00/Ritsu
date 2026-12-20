@@ -47,6 +47,13 @@ class OrderService
 #pragma warning restore CS0168
 }
 
+// DOC001 twice on the next line: write <see cref="List{T}"/> instead.
+/// <summary>Holds a List&lt;int&gt; of IDs.</summary>
+class Ids
+{
+    public List<int> Values { get; } = new();
+}
+
 class Master
 {
     public int OpenHour { get; init; }

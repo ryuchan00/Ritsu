@@ -47,4 +47,10 @@
   <data name="DB001Title" xml:space="preserve"><value>ループの中でデータベースにアクセスしている（N+1）</value></data>
   <data name="DB001Message" xml:space="preserve"><value>{0} がループの 1 回ごとにデータベースにアクセスしています（N+1）。Include、Where(x =&gt; ids.Contains(x.Id))、ループ後に 1 回だけの SaveChanges などで、ループの外でまとめて取得・保存してください。</value></data>
   <data name="DB001Description" xml:space="preserve"><value>要素ごとにクエリを投げると、往復の回数がデータ量に比例して増えます。開発環境では速く、本番では遅くなります。</value></data>
+  <data name="DOC001Title" xml:space="preserve"><value>コメント中のエスケープされた山かっこ</value></data>
+  <data name="DOC001Message" xml:space="preserve"><value>コメントに {0} が使われていて、ソース上で読みにくくなっています。XML ドキュメントコメントでは &lt;see cref="List{{T}}"/&gt;、&lt;typeparamref name="T"/&gt;、&lt;c&gt;...&lt;/c&gt; を使い、&gt; はそのまま書いてください（XML でもエスケープ不要です）。通常のコメントでは &lt; も &gt; もそのまま書けます。</value></data>
+  <data name="DOC001Description" xml:space="preserve"><value>&amp;lt; のような実体参照は、エディター上でコメントを読みにくくします。XML ドキュメントコメントには型参照やコード用のタグがあり、通常のコメントはそもそも XML ではありません。</value></data>
+  <data name="DOC002Title" xml:space="preserve"><value>コメントが長すぎる</value></data>
+  <data name="DOC002Message" xml:space="preserve"><value>このコメントは {0} 行あります（上限: {1} 行）。コードをこう書いた理由だけを残し、長い説明はドキュメントに移してください。</value></data>
+  <data name="DOC002Description" xml:space="preserve"><value>長いコメントは古くなりやすく、コードを読みにくくします。上限は .editorconfig の ritsu.doc002.max_lines で変更できます。</value></data>
 </root>

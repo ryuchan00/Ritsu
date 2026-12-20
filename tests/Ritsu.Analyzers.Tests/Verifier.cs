@@ -16,7 +16,8 @@ public static class Verifier<TAnalyzer>
     /// The test framework also re-runs each test with "#pragma warning disable" added, to check that the
     /// diagnostics can be suppressed. Rules that look at the pragma itself (AI004) must turn this off.
     /// </param>
-    public static Task VerifyAsync(string source, bool skipSuppressionCheck = false)
+    /// <param name="editorConfig">Lines to put under [*] in an .editorconfig, for rules with options.</param>
+    public static Task VerifyAsync(string source, bool skipSuppressionCheck = false, string? editorConfig = null)
     {
         var test = new CSharpAnalyzerTest<TAnalyzer, DefaultVerifier>
         {
@@ -24,6 +25,10 @@ public static class Verifier<TAnalyzer>
             // .NET 8 reference assemblies, for TimeOnly and DateOnly
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
         };
+        if (editorConfig is not null)
+        {
+            test.TestState.AnalyzerConfigFiles.Add(("/.editorconfig", $"root = true\n\n[*]\n{editorConfig}\n"));
+        }
         if (skipSuppressionCheck)
         {
             test.TestBehaviors |= TestBehaviors.SkipSuppressionCheck;

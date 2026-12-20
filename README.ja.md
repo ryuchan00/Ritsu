@@ -5,10 +5,11 @@
 チームの規律をコードに課す C# lint（Roslyn Analyzer）。NuGet パッケージ `Ritsu.Analyzers` として配布する。
 AI や人が書いたコードに、チーム固有の約束を機械的に守らせることを目的にする。
 
-現在のルール群は 3 つある。
+現在のルール群は 4 つある。
 
 - **TIME**: 時刻のハードコード、マスタデータで持つべき時刻、システム時計を直接読むコードやテスト
 - **DB**: データベースアクセスのパターン（ループの中のクエリ、いわゆる N+1）
+- **DOC**: 読みにくいコメント（エスケープされた山かっこ、長すぎるコメント）
 - **AI**: 既存の linter が見逃す、AI が書いたコードのクセ（省略の目印コメント、仮実装、ビルドを通すための警告や例外の握りつぶし）
 
 考え方は「プロンプトより規約」である。チームの規約をプロンプトで AI に頼むのではなく、ビルドが AI に伝える。
@@ -25,6 +26,8 @@ AI や人が書いたコードに、チーム固有の約束を機械的に守�
 | TIME005 | 本体コードでシステム時計を直接読んでいる（`TimeProvider` を使う） | `DateTime.Now`、`DateTime.UtcNow`、`DateTime.Today`、`DateTimeOffset.UtcNow` |
 | TIME006 | テストが現在時刻に依存している（`FakeTimeProvider` を使う） | テストプロジェクトや `[Fact]`/`[Test]`/`[TestMethod]` の中の `DateTime.Now`、`TimeProvider.System` |
 | DB001 | ループの中のデータベースアクセス（N+1） | `foreach (...) db.Users.First(...)`、`ids.Select(id => db.Users.Find(id))`、ループ内の `SaveChanges`、ADO.NET の `Execute*`、Dapper の `Query*` |
+| DOC001 | コメント中の `&lt;` や `&gt;` | `/// Returns a List&lt;T&gt;.`（`<see cref="List{T}"/>` を使う）、`/// x =&gt; x.Name`（`>` はエスケープ不要）、`// a &lt; b` |
+| DOC002 | 上限（既定 10 行）を超えるコメントのかたまり | 連続する `//` の行、`/* */`、XML ドキュメントコメント。ファイル先頭行から始まるヘッダーは対象外 |
 | AI001 | 省略したコードの代わりに置かれたコメント | `// ... existing code ...`、`// Add your logic here`、`// TODO: implement`、`// 以下省略`、`// ここに処理を書く` |
 | AI002 | 手抜きを認めるコメント | `// In a real application, ...`、`// For simplicity, ...`、`// 本番では〜`、`// 簡略化のため` |
 | AI003 | 残された仮実装 | `throw new NotImplementedException()` |
@@ -37,6 +40,13 @@ DB001 は EF Core（実行される `IQueryable` の `ToList`、`First`、`Any`�
 ADO.NET のコマンド、Dapper を認識する。ループとみなすのは `for`/`foreach`/`while`/`do` の本体と条件式、
 LINQ to Objects・`List.ForEach`・`Parallel.ForEach` に渡したラムダである。`IQueryable` のラムダ内のクエリは
 同じ SQL に変換されるので報告しない。
+
+DOC002 の上限は `.editorconfig` で設定する。
+
+```ini
+[*.cs]
+ritsu.doc002.max_lines = 20
+```
 
 TIME005 は `TimeProvider.System` を許可する（本物の時計を登録する方法だから）。xUnit・NUnit・MSTest・TUnit を
 参照するプロジェクト、またはテスト属性の付いたメソッドやクラスはテストコードとみなし、代わりに TIME006 を適用する。
