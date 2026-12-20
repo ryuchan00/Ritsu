@@ -28,6 +28,8 @@ the build output can fix the code by itself.
 | TIME004 | A time of day built by adding constants to midnight | `DateTime.Today.AddHours(18)`, `now.Date.Add(TimeSpan.FromHours(9))`, `DateTime.Today + new TimeSpan(18, 0, 0)` |
 | TIME005 | The system clock read directly in production code (use `TimeProvider`) | `DateTime.Now`, `DateTime.UtcNow`, `DateTime.Today`, `DateTimeOffset.UtcNow` |
 | TIME006 | A test that depends on the current time (use `FakeTimeProvider`) | `DateTime.Now` or `TimeProvider.System` in a test project or a `[Fact]`/`[Test]`/`[TestMethod]` |
+| TIME007 | A time unit converted by hand | `AutoRecoveryMinutes * 60`, `timeoutSec * 1000`, `elapsedMs / 1000` (use `TimeSpan.FromMinutes(x).TotalSeconds`) |
+| TIME008 | A date format written where it is used | `now.ToString("yyyy-MM-dd")`, `ParseExact(s, "yyyy/MM/dd HH:mm", ...)`, `$"{now:yyyy-MM-dd}"` (a `const` or `static readonly` field that defines it once is allowed) |
 | DB001 | A database call inside a loop (N+1) | `foreach (...) db.Users.First(...)`, `ids.Select(id => db.Users.Find(id))`, `SaveChanges` in a loop, ADO.NET `Execute*`, Dapper `Query*` |
 | DOC001 | `&lt;` or `&gt;` in a comment | `/// Returns a List&lt;T&gt;.` (use `<see cref="List{T}"/>`), `/// x =&gt; x.Name` (`>` needs no escaping), `// a &lt; b` |
 | DOC002 | A comment block longer than the limit (10 lines by default) | consecutive `//` lines, a `/* */` comment or an XML doc comment; a header on the first line of the file is skipped |
@@ -58,7 +60,7 @@ TIME rules do not report these, on purpose, to avoid false positives:
 
 - Durations such as `TimeSpan.FromSeconds(30)` (timeouts, retry intervals)
 - Offsets from the current time such as `DateTime.Now.AddHours(1)`
-- Format strings such as `now.ToString("yyyy/MM/dd HH:mm")`
+- Format strings such as `now.ToString("yyyy/MM/dd HH:mm")` (TIME008 reports these instead)
 - Strings that are not a time as a whole: `"16:9"`, `"25:00"`, `"localhost:8080"`, `"Opens at 18:00"`
 
 To ignore an exception on purpose (AI007), suppress the warning with a reason:

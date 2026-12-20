@@ -28,6 +28,12 @@ public static class DiagnosticIds
     /// <summary>A test depends on the current time.</summary>
     public const string CurrentTimeInTest = "TIME006";
 
+    /// <summary>A time unit converted by hand (Minutes * 60 and so on) instead of with TimeSpan.</summary>
+    public const string ManualTimeUnitConversion = "TIME007";
+
+    /// <summary>A date/time format string written inline ("yyyy-MM-dd" and so on).</summary>
+    public const string InlineDateFormat = "TIME008";
+
     /// <summary>A comment that stands in for omitted code ("... existing code ...", "Add your logic here").</summary>
     public const string PlaceholderComment = "AI001";
 

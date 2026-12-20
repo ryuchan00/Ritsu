@@ -25,6 +25,8 @@ AI や人が書いたコードに、チーム固有の約束を機械的に守�
 | TIME004 | 「その日の◯時」を定数で組み立てている | `DateTime.Today.AddHours(18)`、`now.Date.Add(TimeSpan.FromHours(9))`、`DateTime.Today + new TimeSpan(18, 0, 0)` |
 | TIME005 | 本体コードでシステム時計を直接読んでいる（`TimeProvider` を使う） | `DateTime.Now`、`DateTime.UtcNow`、`DateTime.Today`、`DateTimeOffset.UtcNow` |
 | TIME006 | テストが現在時刻に依存している（`FakeTimeProvider` を使う） | テストプロジェクトや `[Fact]`/`[Test]`/`[TestMethod]` の中の `DateTime.Now`、`TimeProvider.System` |
+| TIME007 | 時間の単位を手で換算している | `AutoRecoveryMinutes * 60`、`timeoutSec * 1000`、`elapsedMs / 1000`（`TimeSpan.FromMinutes(x).TotalSeconds` を使う） |
+| TIME008 | 日付の書式を使う場所に直書きしている | `now.ToString("yyyy-MM-dd")`、`ParseExact(s, "yyyy/MM/dd HH:mm", ...)`、`$"{now:yyyy-MM-dd}"`（1 か所で定義する `const` や `static readonly` フィールドは許可） |
 | DB001 | ループの中のデータベースアクセス（N+1） | `foreach (...) db.Users.First(...)`、`ids.Select(id => db.Users.Find(id))`、ループ内の `SaveChanges`、ADO.NET の `Execute*`、Dapper の `Query*` |
 | DOC001 | コメント中の `&lt;` や `&gt;` | `/// Returns a List&lt;T&gt;.`（`<see cref="List{T}"/>` を使う）、`/// x =&gt; x.Name`（`>` はエスケープ不要）、`// a &lt; b` |
 | DOC002 | 上限（既定 10 行）を超えるコメントのかたまり | 連続する `//` の行、`/* */`、XML ドキュメントコメント。ファイル先頭行から始まるヘッダーは対象外 |
@@ -55,7 +57,7 @@ TIME ルールが意図的に検出しないもの（誤検知を避けるため
 
 - `TimeSpan.FromSeconds(30)` などの期間（タイムアウト・リトライ間隔）
 - `DateTime.Now.AddHours(1)` などの現在時刻からの相対計算
-- `now.ToString("yyyy/MM/dd HH:mm")` などの書式文字列
+- `now.ToString("yyyy/MM/dd HH:mm")` などの書式文字列（こちらは TIME008 が報告する）
 - `"16:9"`、`"25:00"`、`"localhost:8080"`、`"開始は 18:00 です"`（文全体が時刻ではない）
 
 意図して例外を無視する場合（AI007）は、理由付きで警告を抑制する。

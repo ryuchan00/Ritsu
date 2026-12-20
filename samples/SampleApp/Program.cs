@@ -54,6 +54,14 @@ class Ids
     public List<int> Values { get; } = new();
 }
 
+class Recovery
+{
+    public int AutoRecoveryMinutes { get; init; }
+
+    public int Seconds() => AutoRecoveryMinutes * 60;                      // TIME007
+    public string Label(DateTime at) => at.ToString("yyyy-MM-dd");         // TIME008
+}
+
 class Master
 {
     public int OpenHour { get; init; }

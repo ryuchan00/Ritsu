@@ -53,4 +53,10 @@
   <data name="DOC002Title" xml:space="preserve"><value>Comment is too long</value></data>
   <data name="DOC002Message" xml:space="preserve"><value>This comment is {0} lines long (limit: {1}). Shorten it: keep the reason the code is written this way, and move longer explanations to the documentation.</value></data>
   <data name="DOC002Description" xml:space="preserve"><value>Long comments go out of date and hide the code. The limit is set with ritsu.doc002.max_lines in .editorconfig.</value></data>
+  <data name="TIME007Title" xml:space="preserve"><value>Time unit is converted by hand</value></data>
+  <data name="TIME007Message" xml:space="preserve"><value>{0} is converted with the factor {1}. Use TimeSpan, for example TimeSpan.FromMinutes({0}).TotalSeconds, so that the units are explicit.</value></data>
+  <data name="TIME007Description" xml:space="preserve"><value>Factors such as 60, 1000 and 3600 hide which unit goes in and which comes out, and mistakes (minutes treated as seconds) compile fine.</value></data>
+  <data name="TIME008Title" xml:space="preserve"><value>Date format is written inline</value></data>
+  <data name="TIME008Message" xml:space="preserve"><value>The date format "{0}" is written where it is used. Define it once (a const in a shared class, or configuration) and use that, or use a standard format such as "o" for data exchange.</value></data>
+  <data name="TIME008Description" xml:space="preserve"><value>The same format copied to many places drifts apart, and a display format that depends on the market belongs in configuration or resources.</value></data>
 </root>

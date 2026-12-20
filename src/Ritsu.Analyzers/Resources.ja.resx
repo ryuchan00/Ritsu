@@ -53,4 +53,10 @@
   <data name="DOC002Title" xml:space="preserve"><value>コメントが長すぎる</value></data>
   <data name="DOC002Message" xml:space="preserve"><value>このコメントは {0} 行あります（上限: {1} 行）。コードをこう書いた理由だけを残し、長い説明はドキュメントに移してください。</value></data>
   <data name="DOC002Description" xml:space="preserve"><value>長いコメントは古くなりやすく、コードを読みにくくします。上限は .editorconfig の ritsu.doc002.max_lines で変更できます。</value></data>
+  <data name="TIME007Title" xml:space="preserve"><value>時間の単位を手で換算している</value></data>
+  <data name="TIME007Message" xml:space="preserve"><value>{0} を係数 {1} で換算しています。TimeSpan.FromMinutes({0}).TotalSeconds のように TimeSpan を使い、単位を明示してください。</value></data>
+  <data name="TIME007Description" xml:space="preserve"><value>60、1000、3600 といった係数では、何の単位を何に変えているかが分からず、分を秒として扱うような誤りもコンパイルが通ります。</value></data>
+  <data name="TIME008Title" xml:space="preserve"><value>日付の書式を直書きしている</value></data>
+  <data name="TIME008Message" xml:space="preserve"><value>日付の書式 "{0}" が使う場所に直接書かれています。共通クラスの const や設定に 1 か所で定義してそれを使うか、データ交換には "o" などの標準書式を使ってください。</value></data>
+  <data name="TIME008Description" xml:space="preserve"><value>同じ書式をあちこちにコピーすると食い違っていきます。表示用の書式は国や地域で変わるので、設定やリソースに置くべきです。</value></data>
 </root>

@@ -17,6 +17,8 @@ public class LocalizationTests
         TimeOfDayFromConstantAnalyzer.Rule,
         CurrentTimeAnalyzer.DirectRule,
         CurrentTimeAnalyzer.TestRule,
+        ManualTimeUnitConversionAnalyzer.Rule,
+        InlineDateFormatAnalyzer.Rule,
         QueryInLoopAnalyzer.Rule,
         CommentEscapeAnalyzer.Rule,
         CommentLengthAnalyzer.Rule,
