@@ -40,11 +40,9 @@ the build output can fix the code by itself.
 | AI005 | `[SuppressMessage]` without a Justification | `[SuppressMessage("Usage", "CA2201")]`, `Justification = "<Pending>"` |
 | AI006 | The null-forgiving operator on a value | `user!.Name`, `Find(id)!` (`= null!` and `= default!` initializers are allowed) |
 | AI007 | A catch block that swallows the exception | `catch { }`, `catch (Exception) { return null; }`, `catch { continue; }` |
-| AI008 | A general exception type is thrown | `throw new Exception(...)`, `ApplicationException`, `SystemException` |
-| AI009 | Every exception is caught | `catch (Exception ex) { log(ex); }`, bare `catch { ... }` (allowed when it rethrows, has a `when` filter, or is in `Main`) |
-| AI010 | The result of a `Try*` method is ignored | `dict.TryGetValue(k, out var v);`, `int.TryParse(s, out var n);`, `_ = q.TryDequeue(out var x);` |
-| AI011 | An async method that cannot be cancelled | `async Task SaveAsync(Order o)` with no `CancellationToken` parameter and no token used inside |
-| AI012 | A token is available but not passed on | `CancellationToken.None` or `default` passed, or an optional token left out, inside a method that has a `CancellationToken` |
+| AI008 | The result of a `Try*` method is ignored | `dict.TryGetValue(k, out var v);`, `int.TryParse(s, out var n);`, `_ = q.TryDequeue(out var x);` |
+| AI009 | An async method that cannot be cancelled | `async Task SaveAsync(Order o)` with no `CancellationToken` parameter and no token used inside |
+| AI010 | A token is available but not passed on | `CancellationToken.None` or `default` passed, or an optional token left out, inside a method that has a `CancellationToken` |
 
 DB001 knows EF Core (any `IQueryable` that is run: `ToList`, `First`, `Any`, `Find`, ... and `SaveChanges`),
 ADO.NET commands and Dapper. A loop is the body or condition of `for`/`foreach`/`while`/`do`, or a lambda passed to
@@ -70,6 +68,18 @@ TIME rules do not report these, on purpose, to avoid false positives:
 
 To ignore an exception on purpose (AI007), suppress the warning with a reason:
 `#pragma warning disable AI007 // cleanup is best effort`. AI004 accepts it because the reason is written.
+
+### Built-in rules to turn on as well
+
+Some conventions are already covered by the .NET analyzers, so Ritsu does not duplicate them.
+They are off or only suggestions by default; turn them on next to Ritsu:
+
+```ini
+[*.cs]
+dotnet_diagnostic.CA2201.severity = warning   # do not throw Exception and other reserved types
+dotnet_diagnostic.CA1031.severity = warning   # do not catch general exceptions
+dotnet_diagnostic.CA2016.severity = warning   # forward the CancellationToken parameter
+```
 
 ## Installation
 

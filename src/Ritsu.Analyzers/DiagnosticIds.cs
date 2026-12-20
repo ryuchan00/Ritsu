@@ -55,20 +55,15 @@ public static class DiagnosticIds
     /// <summary>A catch block that swallows the exception.</summary>
     public const string SwallowedException = "AI007";
 
-    /// <summary>A general exception type is thrown (Exception, ApplicationException, SystemException).</summary>
-    public const string GeneralExceptionThrown = "AI008";
-
-    /// <summary>catch (Exception) or a bare catch that does not rethrow.</summary>
-    public const string GeneralExceptionCaught = "AI009";
 
     /// <summary>The bool result of a Try* method (TryGetValue, TryParse, ...) is ignored.</summary>
-    public const string IgnoredTryResult = "AI010";
+    public const string IgnoredTryResult = "AI008";
 
     /// <summary>An async method that cannot be cancelled: no CancellationToken parameter or token in use.</summary>
-    public const string AsyncWithoutCancellationToken = "AI011";
+    public const string AsyncWithoutCancellationToken = "AI009";
 
     /// <summary>CancellationToken.None or default is passed although a token is available.</summary>
-    public const string CancellationTokenNotForwarded = "AI012";
+    public const string CancellationTokenNotForwarded = "AI010";
 
     /// <summary>A database query or save inside a loop (N+1).</summary>
     public const string QueryInLoop = "DB001";

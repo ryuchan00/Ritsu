@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Ritsu.Analyzers.Rules;
 
 /// <summary>
-/// AI010: the result of a Try* method is ignored, so the out value is used even when it was not found.
+/// AI008: the result of a Try* method is ignored, so the out value is used even when it was not found.
 ///
 /// Reported:
 ///   dict.TryGetValue(key, out var value);

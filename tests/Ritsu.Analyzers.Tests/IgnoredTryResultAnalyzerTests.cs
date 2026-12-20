@@ -11,13 +11,13 @@ public class IgnoredTryResultAnalyzerTests
         {
             int A(Dictionary<string, int> d)
             {
-                {|AI010:d.TryGetValue("a", out var v)|};
+                {|AI008:d.TryGetValue("a", out var v)|};
                 return v;
             }
             int B(string s)
             {
-                {|AI010:int.TryParse(s, out var n)|};
-                _ = {|AI010:int.TryParse(s, out var m)|};
+                {|AI008:int.TryParse(s, out var n)|};
+                _ = {|AI008:int.TryParse(s, out var m)|};
                 return n + m;
             }
         }

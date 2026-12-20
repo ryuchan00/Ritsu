@@ -37,11 +37,9 @@ AI や人が書いたコードに、チーム固有の約束を機械的に守�
 | AI005 | Justification の無い `[SuppressMessage]` | `[SuppressMessage("Usage", "CA2201")]`、`Justification = "<Pending>"` |
 | AI006 | 値に付けた null 免除演算子 | `user!.Name`、`Find(id)!`（初期化子の `= null!` と `= default!` は許可） |
 | AI007 | 例外を握りつぶす catch | `catch { }`、`catch (Exception) { return null; }`、`catch { continue; }` |
-| AI008 | 汎用の例外を投げている | `throw new Exception(...)`、`ApplicationException`、`SystemException` |
-| AI009 | すべての例外を catch している | `catch (Exception ex) { log(ex); }`、型なしの `catch { ... }`（再スロー・`when` フィルター・`Main` は許可） |
-| AI010 | `Try*` メソッドの結果を無視している | `dict.TryGetValue(k, out var v);`、`int.TryParse(s, out var n);`、`_ = q.TryDequeue(out var x);` |
-| AI011 | キャンセルできない非同期メソッド | `CancellationToken` の引数が無く、中でもトークンを使っていない `async Task SaveAsync(Order o)` |
-| AI012 | トークンがあるのに渡していない | `CancellationToken` を持つメソッドの中で、`CancellationToken.None` や `default` を渡す、または省略可能なトークンを省く |
+| AI008 | `Try*` メソッドの結果を無視している | `dict.TryGetValue(k, out var v);`、`int.TryParse(s, out var n);`、`_ = q.TryDequeue(out var x);` |
+| AI009 | キャンセルできない非同期メソッド | `CancellationToken` の引数が無く、中でもトークンを使っていない `async Task SaveAsync(Order o)` |
+| AI010 | トークンがあるのに渡していない | `CancellationToken` を持つメソッドの中で、`CancellationToken.None` や `default` を渡す、または省略可能なトークンを省く |
 
 DB001 は EF Core（実行される `IQueryable` の `ToList`、`First`、`Any`、`Find` など、および `SaveChanges`）、
 ADO.NET のコマンド、Dapper を認識する。ループとみなすのは `for`/`foreach`/`while`/`do` の本体と条件式、
@@ -67,6 +65,17 @@ TIME ルールが意図的に検出しないもの（誤検知を避けるため
 
 意図して例外を無視する場合（AI007）は、理由付きで警告を抑制する。
 `#pragma warning disable AI007 // 後片付けなので失敗してもよい` のように理由が書いてあれば、AI004 も報告しない。
+
+### あわせて有効にする .NET 標準のルール
+
+.NET 標準のアナライザーで足りる規約は、Ritsu では重複して作らない。既定では無効か提案止まりなので、Ritsu と一緒に有効にする。
+
+```ini
+[*.cs]
+dotnet_diagnostic.CA2201.severity = warning   # Exception などの予約済みの例外を投げない
+dotnet_diagnostic.CA1031.severity = warning   # 汎用の例外を catch しない
+dotnet_diagnostic.CA2016.severity = warning   # CancellationToken を転送する
+```
 
 ## 診断メッセージの言語
 
