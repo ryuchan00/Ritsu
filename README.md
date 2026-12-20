@@ -3,8 +3,12 @@
 English | [日本語](README.ja.md)
 
 Ritsu is a set of custom Roslyn analyzers for C#, distributed as the NuGet package `Ritsu.Analyzers`.
-"Ritsu" (律) is Japanese for "rule" or "discipline". It enforces team conventions on code
-written by people and AI alike, so that the rules hold without relying on review.
+"Ritsu" (律) is Japanese for "rule" or "discipline".
+
+Ritsu is built on one idea: lint as many of the mistakes an AI assistant is likely to make as possible.
+AI-written code compiles and often passes review, yet it hardcodes values, leaves stubs, swallows
+exceptions, writes tests that cannot fail, and ignores the project's own wrappers and conventions.
+Ritsu looks for these patterns, which existing analyzers let through, and reports them in the build.
 
 Rule sets:
 
@@ -17,6 +21,7 @@ Rule sets:
 - **HC / API / CFG**: values and APIs that belong in one designated place (configuration, master data, the project's wrapper).
 - **LINQ**: LINQ calls that fail without context.
 - **STYLE**: the order of members.
+- **TEST**: tests that cannot fail.
 - **AI**: habits of AI-written code that existing analyzers let through, such as placeholder comments,
   stubs, and warnings or exceptions silenced to make the build pass.
 
