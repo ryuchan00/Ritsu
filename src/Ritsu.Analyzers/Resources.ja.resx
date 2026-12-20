@@ -110,4 +110,16 @@
   <data name="LINQ001Title" xml:space="preserve"><value>First/Single/Last が手がかりなしに失敗する</value></data>
   <data name="LINQ001Message" xml:space="preserve"><value>{0} は、何が見つからなかったかを示さない InvalidOperationException を投げます。{1} を使い、?? throw new NotFoundException(id) のように具体的な例外を投げてください。</value></data>
   <data name="LINQ001Description" xml:space="preserve"><value>「Sequence contains no elements」では、どのデータが無かったのか分かりません。テストコードは報告しません。</value></data>
+  <data name="UNITY003Title" xml:space="preserve"><value>UniTask のプロジェクトで async void を使っている</value></data>
+  <data name="UNITY003Message" xml:space="preserve"><value>{0} は async void のため、呼び出し元は await も例外の catch もできません。UniTask を返すか、投げっぱなしなら UniTaskVoid と .Forget() を使ってください。Unity のメッセージは void Start() =&gt; StartAsync(destroyCancellationToken).Forget(); のように書いてください。</value></data>
+  <data name="UNITY003Description" xml:space="preserve"><value>async void の例外は同期コンテキストに送られ、呼び出し元には届きません。UniTask を参照している場合だけ確認します。</value></data>
+  <data name="HC003Title" xml:space="preserve"><value>日本語のテキストをコードに書いている</value></data>
+  <data name="HC003Message" xml:space="preserve"><value>テキスト "{0}" がコードに書かれています。ユーザーに見せるテキストは、リソース（resx やローカライズ用のテーブル）かマスタデータに移してください。</value></data>
+  <data name="HC003Description" xml:space="preserve"><value>コードに書いたテキストは、リリースしないと直すことも翻訳することもできません。ログの呼び出し、属性の引数、テストコード、許可した型は報告しません。</value></data>
+  <data name="STYLE001Title" xml:space="preserve"><value>メンバーの順序が違う</value></data>
+  <data name="STYLE001Message" xml:space="preserve"><value>{0}（{1}）が {2} の後ろにあります。定数、フィールド、それ以外の順に並べてください。</value></data>
+  <data name="STYLE001Description" xml:space="preserve"><value>順序を決めておけば、クラスの状態を先頭で見つけられます。入れ子の型はどこに置いてもかまいません。</value></data>
+  <data name="GroupConstant" xml:space="preserve"><value>定数</value></data>
+  <data name="GroupField" xml:space="preserve"><value>フィールド</value></data>
+  <data name="GroupMember" xml:space="preserve"><value>その他のメンバー</value></data>
 </root>

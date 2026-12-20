@@ -14,6 +14,7 @@ namespace Ritsu.Analyzers;
 ///   API  = APIs that must go through the project's own wrapper
 ///   CFG  = configuration access
 ///   LINQ = LINQ usage
+///   STYLE = layout of the code
 /// </summary>
 public static class DiagnosticIds
 {
@@ -67,6 +68,15 @@ public static class DiagnosticIds
 
     /// <summary>UnityEngine.Debug.Log* called outside the project's log wrapper.</summary>
     public const string DirectUnityDebugLog = "UNITY002";
+
+    /// <summary>async void in a project that uses UniTask.</summary>
+    public const string AsyncVoidInsteadOfUniTask = "UNITY003";
+
+    /// <summary>Japanese display text written in code instead of resources.</summary>
+    public const string JapaneseTextLiteral = "HC003";
+
+    /// <summary>Members out of order: constants, then fields, then everything else.</summary>
+    public const string DeclarationOrder = "STYLE001";
 
     /// <summary>First/Single/Last that throws InvalidOperationException with no context when nothing matches.</summary>
     public const string FirstWithoutContext = "LINQ001";

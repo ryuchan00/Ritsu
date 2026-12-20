@@ -15,6 +15,7 @@ AI や人が書いたコードに、チーム固有の約束を機械的に守�
 - **PERF**: 消えるはずのビルドに残る処理
 - **HC / API / CFG**: 決めた 1 か所（設定、マスタデータ、プロジェクトのラッパー）に置くべき値や API
 - **LINQ**: 手がかりなしに失敗する LINQ の呼び出し
+- **STYLE**: メンバーの順序
 - **AI**: 既存の linter が見逃す、AI が書いたコードのクセ（省略の目印コメント、仮実装、ビルドを通すための警告や例外の握りつぶし）
 
 考え方は「プロンプトより規約」である。チームの規約をプロンプトで AI に頼むのではなく、ビルドが AI に伝える。
@@ -41,6 +42,9 @@ AI や人が書いたコードに、チーム固有の約束を機械的に守�
 | API002 | プロジェクトの ID 生成クラスの外で `Guid.NewGuid()` を呼んでいる | `Guid.NewGuid()`、`Guid.CreateVersion7()` |
 | CFG001 | 設定クラスの外で環境変数を読んでいる | `Environment.GetEnvironmentVariable("API_KEY")` |
 | UNITY002 | プロジェクトのログラッパーの外で `UnityEngine.Debug.Log*` を呼んでいる | `Debug.Log(...)`、`Debug.LogWarning(...)` |
+| HC003 | 日本語の表示用テキストをコードに書いている | `label.text = "ゲームオーバー"`、`$"{n}個獲得"`（ログの呼び出し、属性の引数、許可した型は対象外） |
+| UNITY003 | UniTask を参照するプロジェクトでの `async void` | `async void Start()`、`AddListener(async () => ...)`（`UniTask` か `UniTaskVoid` と `Forget()` を使う） |
+| STYLE001 | メンバーの順序が「定数 → フィールド → それ以外」になっていない | フィールドの後ろの `const`、メソッドの後ろのフィールド |
 | LINQ001 | 「Sequence contains no elements」で失敗する `First`/`Single`/`Last` | `items.First(x => x.Id == id)`、`db.Users.SingleAsync(...)`（`FirstOrDefault() ?? throw ...` を使う） |
 | DB001 | ループの中のデータベースアクセス（N+1） | `foreach (...) db.Users.First(...)`、`ids.Select(id => db.Users.Find(id))`、ループ内の `SaveChanges`、ADO.NET の `Execute*`、Dapper の `Query*` |
 | ASYNC001 | キャンセルを正常終了として扱っている | `if (ct.IsCancellationRequested) return;`、`catch (OperationCanceledException) { return; }`、UniTask の `SuppressCancellationThrow()` |
@@ -73,6 +77,7 @@ ritsu.api001.allowed_types = MyGame.GameRandom
 ritsu.api002.allowed_types = MyApp.IdGenerator
 ritsu.cfg001.allowed_types = MyApp.AppSettings    # 既定: *Settings、*Options、*Config、*Configuration、Program
 ritsu.hc002.allowed_types = MyApp.Endpoints
+ritsu.hc003.allowed_types = MyGame.Texts
 ritsu.unity002.allowed_types = MyGame.GameLog
 ```
 
@@ -144,6 +149,20 @@ dotnet build --no-incremental 2>&1 | tee build.log
 python3 diff-action/ritsu_diff.py --base origin/main --log build.log
 ```
 
+## Unity で使う
+
+Unity は NuGet パッケージを復元しないので、アナライザーの DLL を手で追加する。
+
+1. [Releases](https://github.com/ryuchan00/Ritsu/releases) から `Ritsu.Analyzers.<version>.nupkg` を取得し（中身は zip）、
+   `analyzers/dotnet/cs/Ritsu.Analyzers.dll` を取り出す。日本語のメッセージには `ja/Ritsu.Analyzers.resources.dll` も使う。
+2. `Assets/` の下（例: `Assets/Analyzers/`）に置く。プロジェクト全体に効かせるなら、アセンブリ定義のあるフォルダーの外に置く。
+3. DLL のインポート設定で、すべてのプラットフォーム（Any Platform、Editor、Standalone）を外す。
+4. DLL にアセットラベル `RoslynAnalyzer` を付ける（大文字小文字も一致させる）。
+
+Ritsu は、古い Unity が求める Microsoft.CodeAnalysis 3.8 でビルドしている
+（[Unity マニュアル](https://docs.unity3d.com/2021.2/Documentation/Manual/roslyn-analyzers.html)）。新しい Unity でも読み込める。
+`.editorconfig` の設定は、ふだんどおりプロジェクトのルートに置く。
+
 ## 診断メッセージの言語
 
 メッセージは英語と日本語を用意している。IDE やビルドの UI 言語（`VSLANG`、`DOTNET_CLI_UI_LANGUAGE` など）が日本語なら日本語で表示される。
@@ -203,7 +222,7 @@ git push origin v0.1.0
 ```xml
 <!-- Directory.Build.props などで全プロジェクトに入れる -->
 <ItemGroup>
-  <PackageReference Include="Ritsu.Analyzers" Version="0.3.0" PrivateAssets="all" />
+  <PackageReference Include="Ritsu.Analyzers" Version="0.4.0" PrivateAssets="all" />
 </ItemGroup>
 ```
 

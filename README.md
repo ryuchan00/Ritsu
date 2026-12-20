@@ -16,6 +16,7 @@ Rule sets:
 - **PERF**: work that stays in builds where it was meant to disappear.
 - **HC / API / CFG**: values and APIs that belong in one designated place (configuration, master data, the project's wrapper).
 - **LINQ**: LINQ calls that fail without context.
+- **STYLE**: the order of members.
 - **AI**: habits of AI-written code that existing analyzers let through, such as placeholder comments,
   stubs, and warnings or exceptions silenced to make the build pass.
 
@@ -44,6 +45,9 @@ the build output can fix the code by itself.
 | API002 | `Guid.NewGuid()` outside the project's ID generator | `Guid.NewGuid()`, `Guid.CreateVersion7()` |
 | CFG001 | Environment variables read outside configuration classes | `Environment.GetEnvironmentVariable("API_KEY")` |
 | UNITY002 | `UnityEngine.Debug.Log*` outside the project's log wrapper | `Debug.Log(...)`, `Debug.LogWarning(...)` |
+| HC003 | Japanese display text written in code | `label.text = "ゲームオーバー"`, `$"{n}個獲得"` (log calls, attribute arguments and allowed types are skipped) |
+| UNITY003 | `async void` in a project that references UniTask | `async void Start()`, `AddListener(async () => ...)` (use `UniTask` / `UniTaskVoid` + `Forget()`) |
+| STYLE001 | Members out of order: constants, then fields, then everything else | a `const` after a field, a field after a method |
 | LINQ001 | `First`/`Single`/`Last` that fail with "Sequence contains no elements" | `items.First(x => x.Id == id)`, `db.Users.SingleAsync(...)` (use `FirstOrDefault() ?? throw ...`) |
 | DB001 | A database call inside a loop (N+1) | `foreach (...) db.Users.First(...)`, `ids.Select(id => db.Users.Find(id))`, `SaveChanges` in a loop, ADO.NET `Execute*`, Dapper `Query*` |
 | ASYNC001 | Cancellation treated as normal completion | `if (ct.IsCancellationRequested) return;`, `catch (OperationCanceledException) { return; }`, UniTask `SuppressCancellationThrow()` |
@@ -77,6 +81,7 @@ ritsu.api001.allowed_types = MyGame.GameRandom
 ritsu.api002.allowed_types = MyApp.IdGenerator
 ritsu.cfg001.allowed_types = MyApp.AppSettings    # default: *Settings, *Options, *Config, *Configuration, Program
 ritsu.hc002.allowed_types = MyApp.Endpoints
+ritsu.hc003.allowed_types = MyGame.Texts
 ritsu.unity002.allowed_types = MyGame.GameLog
 ```
 
@@ -124,7 +129,7 @@ dotnet_diagnostic.CA2016.severity = warning   # forward the CancellationToken pa
 ```xml
 <!-- For example in Directory.Build.props, to cover every project -->
 <ItemGroup>
-  <PackageReference Include="Ritsu.Analyzers" Version="0.3.0" PrivateAssets="all" />
+  <PackageReference Include="Ritsu.Analyzers" Version="0.4.0" PrivateAssets="all" />
 </ItemGroup>
 ```
 
@@ -172,6 +177,22 @@ Inputs: `base` (default: the pull request's base branch), `build-command`, `pref
 dotnet build --no-incremental 2>&1 | tee build.log
 python3 diff-action/ritsu_diff.py --base origin/main --log build.log
 ```
+
+## Using it in Unity
+
+Unity does not restore NuGet packages, so add the analyzer DLL to the project by hand:
+
+1. Download `Ritsu.Analyzers.<version>.nupkg` from the [releases](https://github.com/ryuchan00/Ritsu/releases)
+   (a .nupkg is a zip file) and take `analyzers/dotnet/cs/Ritsu.Analyzers.dll`
+   (and `ja/Ritsu.Analyzers.resources.dll` for Japanese messages).
+2. Put it under `Assets/` (for example `Assets/Analyzers/`), outside folders that have an assembly definition
+   if it should apply to the whole project.
+3. In the DLL's import settings, turn off every platform (Any Platform, Editor and Standalone).
+4. Give the DLL the asset label `RoslynAnalyzer` (exact, case sensitive).
+
+Ritsu is built against Microsoft.CodeAnalysis 3.8, the version older Unity versions require
+([Unity manual](https://docs.unity3d.com/2021.2/Documentation/Manual/roslyn-analyzers.html)); newer Unity
+versions accept it as well. Put the `.editorconfig` options in the project root as usual.
 
 ## Message language
 

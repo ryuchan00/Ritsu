@@ -9,7 +9,7 @@
 
     <!-- NuGet package metadata -->
     <PackageId>Ritsu.Analyzers</PackageId>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
     <Authors>ryuchan00</Authors>
     <RepositoryUrl>https://github.com/ryuchan00/Ritsu</RepositoryUrl>
     <PackageProjectUrl>https://github.com/ryuchan00/Ritsu</PackageProjectUrl>
@@ -29,7 +29,7 @@
 
   <ItemGroup>
     <!-- 4.8 loads in the .NET 8 SDK and Visual Studio 2022 17.8 or later. Do not go newer than the consumers' tooling -->
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="3.8.0" PrivateAssets="all" />
     <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0" PrivateAssets="all" />
   </ItemGroup>
 

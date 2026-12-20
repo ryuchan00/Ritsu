@@ -110,4 +110,16 @@
   <data name="LINQ001Title" xml:space="preserve"><value>First/Single/Last fails without context</value></data>
   <data name="LINQ001Message" xml:space="preserve"><value>{0} throws InvalidOperationException that does not say what was missing. Use {1} and throw a specific exception, for example ?? throw new NotFoundException(id).</value></data>
   <data name="LINQ001Description" xml:space="preserve"><value>'Sequence contains no elements' does not tell which data was missing. Test code is not reported.</value></data>
+  <data name="UNITY003Title" xml:space="preserve"><value>async void in a UniTask project</value></data>
+  <data name="UNITY003Message" xml:space="preserve"><value>{0} is async void: callers cannot await it or catch its exceptions. Return UniTask, or UniTaskVoid with .Forget() for fire-and-forget; for Unity messages write void Start() =&gt; StartAsync(destroyCancellationToken).Forget();</value></data>
+  <data name="UNITY003Description" xml:space="preserve"><value>Exceptions from async void go to the synchronization context and are lost to the caller. Checked only when UniTask is referenced.</value></data>
+  <data name="HC003Title" xml:space="preserve"><value>Japanese text is written in code</value></data>
+  <data name="HC003Message" xml:space="preserve"><value>The text "{0}" is written in code. Move text shown to users to resources (resx, localization tables) or master data.</value></data>
+  <data name="HC003Description" xml:space="preserve"><value>Text in code cannot be fixed or translated without a release. Log calls, attribute arguments, test code and allowed types are not reported.</value></data>
+  <data name="STYLE001Title" xml:space="preserve"><value>Member is out of order</value></data>
+  <data name="STYLE001Message" xml:space="preserve"><value>{0} is a {1} after a {2}. Order the members as constants, then fields, then everything else.</value></data>
+  <data name="STYLE001Description" xml:space="preserve"><value>A fixed order lets readers find the state of a class at the top. Nested types may go anywhere.</value></data>
+  <data name="GroupConstant" xml:space="preserve"><value>constant</value></data>
+  <data name="GroupField" xml:space="preserve"><value>field</value></data>
+  <data name="GroupMember" xml:space="preserve"><value>member</value></data>
 </root>
