@@ -132,7 +132,7 @@ dotnet_diagnostic.CA2016.severity = warning   # forward the CancellationToken pa
 ```xml
 <!-- For example in Directory.Build.props, to cover every project -->
 <ItemGroup>
-  <PackageReference Include="Ritsu.Analyzers" Version="0.4.0" PrivateAssets="all" />
+  <PackageReference Include="Ritsu.Analyzers" Version="0.5.0" PrivateAssets="all" />
 </ItemGroup>
 ```
 

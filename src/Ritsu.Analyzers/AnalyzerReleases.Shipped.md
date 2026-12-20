@@ -66,3 +66,12 @@ Rule ID | Category | Severity | Notes
 UNITY003 | Reliability | Warning | AsyncVoidUniTaskAnalyzer
 HC003 | Maintainability | Warning | JapaneseTextLiteralAnalyzer
 STYLE001 | Maintainability | Warning | DeclarationOrderAnalyzer
+
+## Release 0.5.0
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+UNITY004 | Performance | Warning | LookupInUpdateAnalyzer
+TEST001 | Reliability | Warning | WeakTestAnalyzer

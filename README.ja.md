@@ -225,7 +225,7 @@ git push origin v0.1.0
 ```xml
 <!-- Directory.Build.props などで全プロジェクトに入れる -->
 <ItemGroup>
-  <PackageReference Include="Ritsu.Analyzers" Version="0.4.0" PrivateAssets="all" />
+  <PackageReference Include="Ritsu.Analyzers" Version="0.5.0" PrivateAssets="all" />
 </ItemGroup>
 ```
 
