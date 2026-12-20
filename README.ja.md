@@ -85,6 +85,36 @@ dotnet_diagnostic.CA1031.severity = warning   # 汎用の例外を catch しな�
 dotnet_diagnostic.CA2016.severity = warning   # CancellationToken を転送する
 ```
 
+## CI で変更した行だけを判定する
+
+既存のコードに Ritsu を入れるとき、古い警告をすべて直さなくても、PR で変更した行の警告だけで失敗させられる。
+アナライザー自体は Git を見られないので、`diff-action/` がビルド出力を `git diff <base>...HEAD` で絞り込む。
+
+```yaml
+# .github/workflows/ritsu.yml
+on: pull_request
+jobs:
+  ritsu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0            # git diff にベースブランチが必要
+      - uses: actions/setup-dotnet@v4
+      - uses: ryuchan00/Ritsu/diff-action@v0.3.0
+        with:
+          build-command: dotnet build MyApp.sln --no-incremental
+```
+
+変更した行の警告は PR に注釈として付き、1 件でもあればステップが失敗する。
+入力は `base`（既定は PR のベースブランチ）、`build-command`、`prefixes`（既定は Ritsu の接頭辞。`*` ですべての警告）、`fail`。
+GitHub Actions 以外では、スクリプトを直接実行する。
+
+```bash
+dotnet build --no-incremental 2>&1 | tee build.log
+python3 diff-action/ritsu_diff.py --base origin/main --log build.log
+```
+
 ## 診断メッセージの言語
 
 メッセージは英語と日本語を用意している。IDE やビルドの UI 言語（`VSLANG`、`DOTNET_CLI_UI_LANGUAGE` など）が日本語なら日本語で表示される。

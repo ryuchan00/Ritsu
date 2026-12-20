@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Report analyzer warnings only on lines changed since a base commit.
+
+Reads build output (MSBuild "file(line,col): warning ID: message" lines) and keeps the warnings
+whose line was added or changed in `git diff <base>...HEAD`. Prints them, writes GitHub Actions
+annotations when running in Actions, and exits with 1 when any are left.
+
+Usage:
+  dotnet build 2>&1 | tee build.log
+  python3 ritsu_diff.py --base origin/main --log build.log
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+
+DEFAULT_PREFIXES = "TIME,AI,ASYNC,DB,DOC,PERF,UNITY"
+WARNING = re.compile(
+    r"^\s*(?P<file>[^\s(][^(]*?)\((?P<line>\d+),(?P<col>\d+)(?:,\d+,\d+)?\):\s*"
+    r"(?P<level>warning|error)\s+(?P<id>[A-Z]+\d+):\s*(?P<message>.*?)(?:\s+\[[^\]]*\])?\s*$"
+)
+HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(?P<start>\d+)(?:,(?P<count>\d+))? @@")
+
+
+def git(*args):
+    return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
+
+
+def changed_lines(base):
+    """{relative path: set of line numbers added or changed on the HEAD side}."""
+    result = {}
+    current = None
+    for line in git("diff", "--unified=0", "--no-color", f"{base}...HEAD").splitlines():
+        if line.startswith("+++ "):
+            path = line[4:]
+            current = None if path == "/dev/null" else path[2:] if path.startswith("b/") else path
+            if current is not None:
+                result.setdefault(current, set())
+        elif current is not None:
+            m = HUNK.match(line)
+            if m:
+                start = int(m.group("start"))
+                count = int(m.group("count") or "1")
+                result[current].update(range(start, start + count))
+    return result
+
+
+def relative(path, root):
+    path = path.replace("\\", "/")
+    root = root.replace("\\", "/").rstrip("/") + "/"
+    if os.path.isabs(path) or re.match(r"^[A-Za-z]:/", path):
+        if path.lower().startswith(root.lower()):
+            return path[len(root):]
+    return path
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--base", required=True, help="base commit or branch, for example origin/main")
+    parser.add_argument("--log", required=True, help="build output to read ('-' for stdin)")
+    parser.add_argument("--prefixes", default=DEFAULT_PREFIXES,
+                        help=f"diagnostic ID prefixes to check, comma separated (default: {DEFAULT_PREFIXES}); '*' for all")
+    parser.add_argument("--no-fail", action="store_true", help="always exit with 0")
+    args = parser.parse_args()
+
+    root = git("rev-parse", "--show-toplevel").strip()
+    changed = changed_lines(args.base)
+    prefixes = None if args.prefixes == "*" else tuple(p.strip() for p in args.prefixes.split(",") if p.strip())
+
+    text = sys.stdin.read() if args.log == "-" else open(args.log, encoding="utf-8", errors="replace").read()
+    seen = set()
+    found = []
+    for raw in text.splitlines():
+        m = WARNING.match(raw)
+        if not m:
+            continue
+        diag_id = m.group("id")
+        if prefixes is not None and not re.match(r"^(%s)\d+$" % "|".join(map(re.escape, prefixes)), diag_id):
+            continue
+        path = relative(m.group("file").strip(), root)
+        line = int(m.group("line"))
+        if line not in changed.get(path, ()):
+            continue
+        key = (path, line, m.group("col"), diag_id)
+        if key in seen:   # MSBuild prints each warning twice (during the build and in the summary)
+            continue
+        seen.add(key)
+        message = re.sub(r"\s*\(https?://[^)]*\)$", "", m.group("message"))   # drop the help link
+        found.append((path, line, int(m.group("col")), diag_id, message))
+
+    in_actions = os.environ.get("GITHUB_ACTIONS") == "true"
+    for path, line, col, diag_id, message in found:
+        print(f"{path}({line},{col}): {diag_id}: {message}")
+        if in_actions:
+            escaped = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+            print(f"::warning file={path},line={line},col={col},title={diag_id}::{escaped}")
+
+    print(f"{len(found)} warning(s) on changed lines (base: {args.base}).")
+    return 1 if found and not args.no_fail else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

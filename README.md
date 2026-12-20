@@ -112,6 +112,37 @@ dotnet_diagnostic.TIME001.severity = none
 dotnet_diagnostic.TIME003.severity = none
 ```
 
+## Checking only changed lines in CI
+
+To introduce Ritsu into an existing code base without fixing every old warning first, fail pull
+requests only for warnings on the lines they change. The analyzers themselves cannot see Git, so
+`diff-action/` filters the build output by `git diff <base>...HEAD`:
+
+```yaml
+# .github/workflows/ritsu.yml
+on: pull_request
+jobs:
+  ritsu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0            # the base branch is needed for git diff
+      - uses: actions/setup-dotnet@v4
+      - uses: ryuchan00/Ritsu/diff-action@v0.3.0
+        with:
+          build-command: dotnet build MyApp.sln --no-incremental
+```
+
+Warnings on changed lines become annotations on the pull request, and the step fails when there are any.
+Inputs: `base` (default: the pull request's base branch), `build-command`, `prefixes`
+(default: the Ritsu prefixes; `*` for every warning) and `fail`. Outside GitHub Actions, run the script directly:
+
+```bash
+dotnet build --no-incremental 2>&1 | tee build.log
+python3 diff-action/ritsu_diff.py --base origin/main --log build.log
+```
+
 ## Message language
 
 Diagnostic messages are available in English and Japanese. They follow the UI culture of the IDE
