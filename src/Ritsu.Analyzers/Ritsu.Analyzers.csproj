@@ -28,7 +28,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- 4.8 loads in the .NET 8 SDK and Visual Studio 2022 17.8 or later. Do not go newer than the consumers' tooling -->
+    <!-- 3.8 so that Unity (2021.2 or later) can load the analyzer. Do not go newer than the consumers' compilers -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="3.8.0" PrivateAssets="all" />
     <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0" PrivateAssets="all" />
   </ItemGroup>
