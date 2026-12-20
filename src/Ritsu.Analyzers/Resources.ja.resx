@@ -59,4 +59,19 @@
   <data name="TIME008Title" xml:space="preserve"><value>日付の書式を直書きしている</value></data>
   <data name="TIME008Message" xml:space="preserve"><value>日付の書式 "{0}" が使う場所に直接書かれています。共通クラスの const や設定に 1 か所で定義してそれを使うか、データ交換には "o" などの標準書式を使ってください。</value></data>
   <data name="TIME008Description" xml:space="preserve"><value>同じ書式をあちこちにコピーすると食い違っていきます。表示用の書式は国や地域で変わるので、設定やリソースに置くべきです。</value></data>
+  <data name="AI008Title" xml:space="preserve"><value>汎用の例外を投げている</value></data>
+  <data name="AI008Message" xml:space="preserve"><value>{0} を投げると、呼び出し元はこの失敗だけを選んで catch できません。具体的な例外（ArgumentException、InvalidOperationException、KeyNotFoundException など）か独自の例外を投げてください。</value></data>
+  <data name="AI008Description" xml:space="preserve"><value>汎用の例外は、バグを含むほかのすべての失敗とまとめてしか catch できません。</value></data>
+  <data name="AI009Title" xml:space="preserve"><value>すべての例外を catch している</value></data>
+  <data name="AI009Message" xml:space="preserve"><value>この {0} は、バグやキャンセルを含むすべての例外を捕まえています。処理できる具体的な例外だけを catch するか、ログに記録したあと再スローしてください。</value></data>
+  <data name="AI009Description" xml:space="preserve"><value>Exception を catch すると、扱いたかった失敗と一緒に NullReferenceException や OperationCanceledException も隠れます。Main、トップレベルステートメント、再スローするブロック、when フィルター付きの catch は報告しません。</value></data>
+  <data name="AI010Title" xml:space="preserve"><value>Try メソッドの結果を無視している</value></data>
+  <data name="AI010Message" xml:space="preserve"><value>{0} の結果を無視しているため、失敗したときも out の値を使ってしまいます。if ({0}(...)) のように結果を確認してください。</value></data>
+  <data name="AI010Description" xml:space="preserve"><value>Try メソッドは失敗を bool の戻り値でしか伝えません。結果を無視すると、out の値は既定値のまま、失敗に気づけません。</value></data>
+  <data name="AI011Title" xml:space="preserve"><value>キャンセルできない非同期メソッド</value></data>
+  <data name="AI011Message" xml:space="preserve"><value>{0} は非同期ですが、CancellationToken を受け取っていません。CancellationToken の引数を追加し、中の非同期呼び出しに渡してください。</value></data>
+  <data name="AI011Description" xml:space="preserve"><value>キャンセルできない処理は、ユーザーやリクエストやシーンがなくなったあとも動き続けます。override、インターフェースの実装、Main、テストメソッドは報告しません。</value></data>
+  <data name="AI012Title" xml:space="preserve"><value>CancellationToken を渡していない</value></data>
+  <data name="AI012Message" xml:space="preserve"><value>CancellationToken（{0}）があるのに、この呼び出しには渡していません。{0} を渡してください。</value></data>
+  <data name="AI012Description" xml:space="preserve"><value>CancellationToken.None や default を渡したり、省略可能なトークンを省いたりすると、キャンセルの連鎖が途切れます。</value></data>
 </root>

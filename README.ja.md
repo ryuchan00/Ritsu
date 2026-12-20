@@ -37,6 +37,11 @@ AI や人が書いたコードに、チーム固有の約束を機械的に守�
 | AI005 | Justification の無い `[SuppressMessage]` | `[SuppressMessage("Usage", "CA2201")]`、`Justification = "<Pending>"` |
 | AI006 | 値に付けた null 免除演算子 | `user!.Name`、`Find(id)!`（初期化子の `= null!` と `= default!` は許可） |
 | AI007 | 例外を握りつぶす catch | `catch { }`、`catch (Exception) { return null; }`、`catch { continue; }` |
+| AI008 | 汎用の例外を投げている | `throw new Exception(...)`、`ApplicationException`、`SystemException` |
+| AI009 | すべての例外を catch している | `catch (Exception ex) { log(ex); }`、型なしの `catch { ... }`（再スロー・`when` フィルター・`Main` は許可） |
+| AI010 | `Try*` メソッドの結果を無視している | `dict.TryGetValue(k, out var v);`、`int.TryParse(s, out var n);`、`_ = q.TryDequeue(out var x);` |
+| AI011 | キャンセルできない非同期メソッド | `CancellationToken` の引数が無く、中でもトークンを使っていない `async Task SaveAsync(Order o)` |
+| AI012 | トークンがあるのに渡していない | `CancellationToken` を持つメソッドの中で、`CancellationToken.None` や `default` を渡す、または省略可能なトークンを省く |
 
 DB001 は EF Core（実行される `IQueryable` の `ToList`、`First`、`Any`、`Find` など、および `SaveChanges`）、
 ADO.NET のコマンド、Dapper を認識する。ループとみなすのは `for`/`foreach`/`while`/`do` の本体と条件式、

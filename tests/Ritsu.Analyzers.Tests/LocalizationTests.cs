@@ -29,6 +29,11 @@ public class LocalizationTests
         SuppressMessageWithoutJustificationAnalyzer.Rule,
         NullForgivingAnalyzer.Rule,
         SwallowedExceptionAnalyzer.Rule,
+        GeneralExceptionAnalyzer.ThrowRule,
+        GeneralExceptionAnalyzer.CatchRule,
+        IgnoredTryResultAnalyzer.Rule,
+        CancellationTokenAnalyzer.MissingRule,
+        CancellationTokenAnalyzer.NotForwardedRule,
     };
 
     [Theory]
