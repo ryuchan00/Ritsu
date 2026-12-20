@@ -9,12 +9,12 @@
 
     <!-- NuGet package metadata -->
     <PackageId>Ritsu.Analyzers</PackageId>
-    <Version>0.5.0</Version>
+    <Version>0.6.0</Version>
     <Authors>ryuchan00</Authors>
     <RepositoryUrl>https://github.com/ryuchan00/Ritsu</RepositoryUrl>
     <PackageProjectUrl>https://github.com/ryuchan00/Ritsu</PackageProjectUrl>
-    <Description>Roslyn analyzers that enforce team conventions on code written by people and AI: hardcoded times that belong in master data, and AI habits such as placeholder comments, stubs, and silenced warnings or exceptions. Messages in English and Japanese.</Description>
-    <PackageTags>analyzers;roslyn;lint;hardcode;datetime;ai;conventions</PackageTags>
+    <Description>Roslyn analyzers that catch the mistakes AI coding assistants tend to make and existing analyzers let through: hardcoded times and IDs, stubs and placeholder comments, swallowed exceptions, silenced warnings, discarded tasks, tests that cannot fail, and bypassed project wrappers. Messages in English and Japanese.</Description>
+    <PackageTags>analyzers;roslyn;lint;hardcode;datetime;ai;conventions;unity;testing</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
 

@@ -75,3 +75,14 @@ Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 UNITY004 | Performance | Warning | LookupInUpdateAnalyzer
 TEST001 | Reliability | Warning | WeakTestAnalyzer
+
+## Release 0.6.0
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+AI010 | Reliability | Warning | DiscardedTaskAnalyzer
+AI011 | Reliability | Warning | NullableDisableAnalyzer
+TEST002 | Reliability | Warning | DisabledTestAnalyzer
+TEST003 | Reliability | Warning | SleepInTestAnalyzer
