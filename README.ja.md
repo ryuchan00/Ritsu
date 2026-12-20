@@ -44,6 +44,8 @@ AI や人が書いたコードに、チーム固有の約束を機械的に守�
 | UNITY002 | プロジェクトのログラッパーの外で `UnityEngine.Debug.Log*` を呼んでいる | `Debug.Log(...)`、`Debug.LogWarning(...)` |
 | HC003 | 日本語の表示用テキストをコードに書いている | `label.text = "ゲームオーバー"`、`$"{n}個獲得"`（ログの呼び出し、属性の引数、許可した型は対象外） |
 | UNITY003 | UniTask を参照するプロジェクトでの `async void` | `async void Start()`、`AddListener(async () => ...)`（`UniTask` か `UniTaskVoid` と `Forget()` を使う） |
+| UNITY004 | `Update`、`LateUpdate`、`FixedUpdate`、`OnGUI` の中で毎フレーム検索している | 自分のオブジェクトへの `GetComponent<Rigidbody>()`、`GameObject.Find("Player")`、`FindObjectOfType<T>()`、`Camera.main`（`Awake` か `Start` で取得してフィールドに持つ） |
+| TEST001 | 失敗しないテスト | Assert が無い、`Assert.True(true)`、`Assert.Equal(1, 1)`、`Assert.NotNull(result)` だけ |
 | STYLE001 | メンバーの順序が「定数 → フィールド → それ以外」になっていない | フィールドの後ろの `const`、メソッドの後ろのフィールド |
 | LINQ001 | 「Sequence contains no elements」で失敗する `First`/`Single`/`Last` | `items.First(x => x.Id == id)`、`db.Users.SingleAsync(...)`（`FirstOrDefault() ?? throw ...` を使う） |
 | DB001 | ループの中のデータベースアクセス（N+1） | `foreach (...) db.Users.First(...)`、`ids.Select(id => db.Users.Find(id))`、ループ内の `SaveChanges`、ADO.NET の `Execute*`、Dapper の `Query*` |
@@ -86,6 +88,7 @@ ritsu.unity002.allowed_types = MyGame.GameLog
 ```ini
 ritsu.time010.utc_offsets = 9, -9            # UtcNow.AddHours(n) でタイムゾーンとみなす時間（既定: 9, -9）
 ritsu.hc001.excluded_names = LegacyId        # マスタ ID ではない名前を追加する（StatusCode、ExitCode などは組み込み済み）
+ritsu.test001.assertion_methods = CheckSnapshot   # 名前が Assert/Verify/Should/Expect で始まらない Assert ヘルパー
 ```
 
 DOC002 の上限は `.editorconfig` で設定する。

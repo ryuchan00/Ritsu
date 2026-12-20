@@ -15,6 +15,7 @@ namespace Ritsu.Analyzers;
 ///   CFG  = configuration access
 ///   LINQ = LINQ usage
 ///   STYLE = layout of the code
+///   TEST = tests
 /// </summary>
 public static class DiagnosticIds
 {
@@ -71,6 +72,12 @@ public static class DiagnosticIds
 
     /// <summary>async void in a project that uses UniTask.</summary>
     public const string AsyncVoidInsteadOfUniTask = "UNITY003";
+
+    /// <summary>A lookup (GetComponent, GameObject.Find, Camera.main) that runs every frame in Update.</summary>
+    public const string LookupInUpdate = "UNITY004";
+
+    /// <summary>A test that cannot fail: no assertion, constants only, or only a not-null check.</summary>
+    public const string WeakTest = "TEST001";
 
     /// <summary>Japanese display text written in code instead of resources.</summary>
     public const string JapaneseTextLiteral = "HC003";

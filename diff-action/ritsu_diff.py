@@ -15,7 +15,7 @@ import re
 import subprocess
 import sys
 
-DEFAULT_PREFIXES = "TIME,AI,ASYNC,DB,DOC,PERF,UNITY,HC,API,CFG,LINQ,STYLE"
+DEFAULT_PREFIXES = "TIME,AI,ASYNC,DB,DOC,PERF,UNITY,HC,API,CFG,LINQ,STYLE,TEST"
 WARNING = re.compile(
     r"^\s*(?P<file>[^\s(][^(]*?)\((?P<line>\d+),(?P<col>\d+)(?:,\d+,\d+)?\):\s*"
     r"(?P<level>warning|error)\s+(?P<id>[A-Z]+\d+):\s*(?P<message>.*?)(?:\s+\[[^\]]*\])?\s*$"

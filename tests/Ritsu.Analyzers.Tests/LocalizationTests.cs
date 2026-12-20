@@ -35,6 +35,8 @@ public class LocalizationTests
         WrappedApiAnalyzer.UnityLogRule,
         FirstWithoutContextAnalyzer.Rule,
         AsyncVoidUniTaskAnalyzer.Rule,
+        LookupInUpdateAnalyzer.Rule,
+        WeakTestAnalyzer.Rule,
         JapaneseTextLiteralAnalyzer.Rule,
         DeclarationOrderAnalyzer.Rule,
         CommentEscapeAnalyzer.Rule,

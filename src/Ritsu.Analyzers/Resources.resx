@@ -122,4 +122,13 @@
   <data name="GroupConstant" xml:space="preserve"><value>constant</value></data>
   <data name="GroupField" xml:space="preserve"><value>field</value></data>
   <data name="GroupMember" xml:space="preserve"><value>member</value></data>
+  <data name="UNITY004Title" xml:space="preserve"><value>Lookup runs every frame</value></data>
+  <data name="UNITY004Message" xml:space="preserve"><value>{0} runs every frame in {1}. Look it up once in Awake or Start and keep it in a field.</value></data>
+  <data name="UNITY004Description" xml:space="preserve"><value>Update, LateUpdate, FixedUpdate and OnGUI run every frame. GetComponent on this object, GameObject.Find, FindObjectOfType and Camera.main return the same result each time.</value></data>
+  <data name="TEST001Title" xml:space="preserve"><value>Test cannot fail</value></data>
+  <data name="TEST001Message" xml:space="preserve"><value>Test {0} {1}. Assert the result the code under test is meant to produce.</value></data>
+  <data name="TEST001Description" xml:space="preserve"><value>A test with no assertion, with constant-only assertions, or with only a not-null check passes whatever the code does. Add assertion helpers with ritsu.test001.assertion_methods.</value></data>
+  <data name="WeakTestNoAssertion" xml:space="preserve"><value>has no assertion</value></data>
+  <data name="WeakTestConstantOnly" xml:space="preserve"><value>asserts only constants</value></data>
+  <data name="WeakTestNotNullOnly" xml:space="preserve"><value>only checks that the result is not null or empty</value></data>
 </root>

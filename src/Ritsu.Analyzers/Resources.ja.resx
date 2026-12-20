@@ -122,4 +122,13 @@
   <data name="GroupConstant" xml:space="preserve"><value>定数</value></data>
   <data name="GroupField" xml:space="preserve"><value>フィールド</value></data>
   <data name="GroupMember" xml:space="preserve"><value>その他のメンバー</value></data>
+  <data name="UNITY004Title" xml:space="preserve"><value>毎フレーム検索している</value></data>
+  <data name="UNITY004Message" xml:space="preserve"><value>{0} が {1} の中で毎フレーム実行されます。Awake か Start で一度だけ取得し、フィールドに持ってください。</value></data>
+  <data name="UNITY004Description" xml:space="preserve"><value>Update、LateUpdate、FixedUpdate、OnGUI は毎フレーム呼ばれます。自分のオブジェクトへの GetComponent、GameObject.Find、FindObjectOfType、Camera.main は毎回同じ結果を返します。</value></data>
+  <data name="TEST001Title" xml:space="preserve"><value>失敗しないテスト</value></data>
+  <data name="TEST001Message" xml:space="preserve"><value>テスト {0} は{1}。テスト対象が返すべき結果を Assert してください。</value></data>
+  <data name="TEST001Description" xml:space="preserve"><value>Assert が無いテスト、定数だけを Assert するテスト、null でないことだけを確かめるテストは、コードが何をしても通ります。独自の Assert ヘルパーは ritsu.test001.assertion_methods に追加できます。</value></data>
+  <data name="WeakTestNoAssertion" xml:space="preserve"><value>Assert がありません</value></data>
+  <data name="WeakTestConstantOnly" xml:space="preserve"><value>定数だけを Assert しています</value></data>
+  <data name="WeakTestNotNullOnly" xml:space="preserve"><value>結果が null や空でないことしか確かめていません</value></data>
 </root>

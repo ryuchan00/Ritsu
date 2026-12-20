@@ -47,6 +47,8 @@ the build output can fix the code by itself.
 | UNITY002 | `UnityEngine.Debug.Log*` outside the project's log wrapper | `Debug.Log(...)`, `Debug.LogWarning(...)` |
 | HC003 | Japanese display text written in code | `label.text = "ゲームオーバー"`, `$"{n}個獲得"` (log calls, attribute arguments and allowed types are skipped) |
 | UNITY003 | `async void` in a project that references UniTask | `async void Start()`, `AddListener(async () => ...)` (use `UniTask` / `UniTaskVoid` + `Forget()`) |
+| UNITY004 | A lookup that runs every frame in `Update`, `LateUpdate`, `FixedUpdate` or `OnGUI` | `GetComponent<Rigidbody>()` on this object, `GameObject.Find("Player")`, `FindObjectOfType<T>()`, `Camera.main` (look it up in `Awake`/`Start` and keep it in a field) |
+| TEST001 | A test that cannot fail | no assertion, `Assert.True(true)`, `Assert.Equal(1, 1)`, only `Assert.NotNull(result)` |
 | STYLE001 | Members out of order: constants, then fields, then everything else | a `const` after a field, a field after a method |
 | LINQ001 | `First`/`Single`/`Last` that fail with "Sequence contains no elements" | `items.First(x => x.Id == id)`, `db.Users.SingleAsync(...)` (use `FirstOrDefault() ?? throw ...`) |
 | DB001 | A database call inside a loop (N+1) | `foreach (...) db.Users.First(...)`, `ids.Select(id => db.Users.Find(id))`, `SaveChanges` in a loop, ADO.NET `Execute*`, Dapper `Query*` |
@@ -90,6 +92,7 @@ Other options:
 ```ini
 ritsu.time010.utc_offsets = 9, -9            # hours that mean a time zone in UtcNow.AddHours(n) (default: 9, -9)
 ritsu.hc001.excluded_names = LegacyId        # more names that are not master IDs (StatusCode, ExitCode, ... are built in)
+ritsu.test001.assertion_methods = CheckSnapshot   # assertion helpers whose names do not start with Assert/Verify/Should/Expect
 ```
 
 Set the DOC002 limit in `.editorconfig`:
