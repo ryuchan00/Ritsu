@@ -31,6 +31,8 @@ dotnet_diagnostic.HC003.severity = warning
 dotnet_diagnostic.UNITY003.severity = warning
 dotnet_diagnostic.UNITY004.severity = warning
 dotnet_diagnostic.TEST001.severity = warning
+dotnet_diagnostic.TEST002.severity = warning
+dotnet_diagnostic.TEST003.severity = warning
 dotnet_diagnostic.STYLE001.severity = warning
 dotnet_diagnostic.DOC001.severity = warning
 dotnet_diagnostic.DOC002.severity = warning
@@ -44,6 +46,8 @@ dotnet_diagnostic.AI006.severity = warning
 dotnet_diagnostic.AI007.severity = warning
 dotnet_diagnostic.AI008.severity = warning
 dotnet_diagnostic.AI009.severity = warning
+dotnet_diagnostic.AI010.severity = warning
+dotnet_diagnostic.AI011.severity = warning
 dotnet_diagnostic.ASYNC002.severity = warning
 dotnet_diagnostic.ASYNC003.severity = warning
 

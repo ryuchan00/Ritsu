@@ -131,4 +131,16 @@
   <data name="WeakTestNoAssertion" xml:space="preserve"><value>Assert がありません</value></data>
   <data name="WeakTestConstantOnly" xml:space="preserve"><value>定数だけを Assert しています</value></data>
   <data name="WeakTestNotNullOnly" xml:space="preserve"><value>結果が null や空でないことしか確かめていません</value></data>
+  <data name="AI010Title" xml:space="preserve"><value>_ = で Task を捨てている</value></data>
+  <data name="AI010Message" xml:space="preserve"><value>{0} の Task が _ = で捨てられているため、例外は失われ、完了も誰も待ちません。await するか、失敗をログに出す投げっぱなし用のヘルパーに渡してください（UniTask なら .Forget()）。</value></data>
+  <data name="AI010Description" xml:space="preserve"><value>Task を _ に代入すると、処理を扱わないまま CS4014 だけが消えます。捨てた Task の中の例外は誰にも観測されません。</value></data>
+  <data name="AI011Title" xml:space="preserve"><value>理由の無い #nullable disable</value></data>
+  <data name="AI011Message" xml:space="preserve"><value>#nullable disable で、理由なしに nullable の検査を止めています。nullable の警告を直すか、同じ行か直前の行に理由をコメントで書いてください。</value></data>
+  <data name="AI011Description" xml:space="preserve"><value>ファイル単位で nullable の解析を止めると、その中の null のバグがすべて隠れます。理由が書いてあれば、レビューで妥当か判断できます。</value></data>
+  <data name="TEST002Title" xml:space="preserve"><value>追跡する issue の無いテストの無効化</value></data>
+  <data name="TEST002Message" xml:space="preserve"><value>テスト {0} が無効になっています。直すか消してください。無効のままにするなら、理由に追跡する issue（#123、ABC-123、URL）を書いてください。</value></data>
+  <data name="TEST002Description" xml:space="preserve"><value>スキップしたテストは何も確かめないままビルドを通し、忘れられやすくなります。認める理由の形は ritsu.test002.reason_pattern で変えられます。</value></data>
+  <data name="TEST003Title" xml:space="preserve"><value>テストが決まった時間だけ待っている</value></data>
+  <data name="TEST003Message" xml:space="preserve"><value>{0} でテストが決まった時間だけ待っています。条件そのものを待つ（TaskCompletionSource、シグナル、タイムアウト付きのポーリング）か、TimeProvider と FakeTimeProvider で時間を制御してください。</value></data>
+  <data name="TEST003Description" xml:space="preserve"><value>手元で十分な待ち時間も、混んだ CI のマシンでは足りません。しかも毎回の実行を遅くします。</value></data>
 </root>

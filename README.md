@@ -54,6 +54,8 @@ the build output can fix the code by itself.
 | UNITY003 | `async void` in a project that references UniTask | `async void Start()`, `AddListener(async () => ...)` (use `UniTask` / `UniTaskVoid` + `Forget()`) |
 | UNITY004 | A lookup that runs every frame in `Update`, `LateUpdate`, `FixedUpdate` or `OnGUI` | `GetComponent<Rigidbody>()` on this object, `GameObject.Find("Player")`, `FindObjectOfType<T>()`, `Camera.main` (look it up in `Awake`/`Start` and keep it in a field) |
 | TEST001 | A test that cannot fail | no assertion, `Assert.True(true)`, `Assert.Equal(1, 1)`, only `Assert.NotNull(result)` |
+| TEST002 | A test disabled without a link to the issue that tracks it | `[Fact(Skip = "flaky")]`, `[Ignore("later")]` (a reason with `#123`, `ABC-123` or a URL is accepted) |
+| TEST003 | A test that waits for a fixed time | `Thread.Sleep(500)`, `await Task.Delay(1000)` in a test |
 | STYLE001 | Members out of order: constants, then fields, then everything else | a `const` after a field, a field after a method |
 | LINQ001 | `First`/`Single`/`Last` that fail with "Sequence contains no elements" | `items.First(x => x.Id == id)`, `db.Users.SingleAsync(...)` (use `FirstOrDefault() ?? throw ...`) |
 | DB001 | A database call inside a loop (N+1) | `foreach (...) db.Users.First(...)`, `ids.Select(id => db.Users.Find(id))`, `SaveChanges` in a loop, ADO.NET `Execute*`, Dapper `Query*` |
@@ -70,6 +72,8 @@ the build output can fix the code by itself.
 | AI006 | The null-forgiving operator on a value | `user!.Name`, `Find(id)!` (`= null!` and `= default!` initializers are allowed) |
 | AI007 | A catch block that swallows the exception | `catch { }`, `catch (Exception) { return null; }`, `catch { continue; }` |
 | AI009 | A general exception type is thrown | `throw new Exception(...)`, `ApplicationException`, `SystemException` |
+| AI010 | A task thrown away with `_ =` to silence CS4014 | `_ = SendAsync();`, `_ = Task.Run(...)` |
+| AI011 | `#nullable disable` without a reason | `#nullable disable` (EF Core migrations are skipped) |
 | AI008 | The result of a `Try*` method is ignored | `dict.TryGetValue(k, out var v);`, `int.TryParse(s, out var n);`, `_ = q.TryDequeue(out var x);` |
 | ASYNC002 | An async method that cannot be cancelled | `async Task SaveAsync(Order o)` with no `CancellationToken` parameter and no token used inside |
 | ASYNC003 | A token is available but not passed on | `CancellationToken.None` or `default` passed, or an optional token left out, inside a method that has a `CancellationToken` |
@@ -98,6 +102,7 @@ Other options:
 ritsu.time010.utc_offsets = 9, -9            # hours that mean a time zone in UtcNow.AddHours(n) (default: 9, -9)
 ritsu.hc001.excluded_names = LegacyId        # more names that are not master IDs (StatusCode, ExitCode, ... are built in)
 ritsu.test001.assertion_methods = CheckSnapshot   # assertion helpers whose names do not start with Assert/Verify/Should/Expect
+ritsu.test002.reason_pattern = TICKET:\d+          # regex a skip reason must match (default: #123, ABC-123 or a URL)
 ```
 
 Set the DOC002 limit in `.editorconfig`:

@@ -50,6 +50,8 @@ Ritsu は、既存の linter が見逃すこうした書き方を探し、ビル
 | UNITY003 | UniTask を参照するプロジェクトでの `async void` | `async void Start()`、`AddListener(async () => ...)`（`UniTask` か `UniTaskVoid` と `Forget()` を使う） |
 | UNITY004 | `Update`、`LateUpdate`、`FixedUpdate`、`OnGUI` の中で毎フレーム検索している | 自分のオブジェクトへの `GetComponent<Rigidbody>()`、`GameObject.Find("Player")`、`FindObjectOfType<T>()`、`Camera.main`（`Awake` か `Start` で取得してフィールドに持つ） |
 | TEST001 | 失敗しないテスト | Assert が無い、`Assert.True(true)`、`Assert.Equal(1, 1)`、`Assert.NotNull(result)` だけ |
+| TEST002 | 追跡する issue を書かずにテストを無効にしている | `[Fact(Skip = "flaky")]`、`[Ignore("later")]`（理由に `#123`、`ABC-123`、URL があればよい） |
+| TEST003 | テストが決まった時間だけ待っている | テストの中の `Thread.Sleep(500)`、`await Task.Delay(1000)` |
 | STYLE001 | メンバーの順序が「定数 → フィールド → それ以外」になっていない | フィールドの後ろの `const`、メソッドの後ろのフィールド |
 | LINQ001 | 「Sequence contains no elements」で失敗する `First`/`Single`/`Last` | `items.First(x => x.Id == id)`、`db.Users.SingleAsync(...)`（`FirstOrDefault() ?? throw ...` を使う） |
 | DB001 | ループの中のデータベースアクセス（N+1） | `foreach (...) db.Users.First(...)`、`ids.Select(id => db.Users.Find(id))`、ループ内の `SaveChanges`、ADO.NET の `Execute*`、Dapper の `Query*` |
@@ -66,6 +68,8 @@ Ritsu は、既存の linter が見逃すこうした書き方を探し、ビル
 | AI006 | 値に付けた null 免除演算子 | `user!.Name`、`Find(id)!`（初期化子の `= null!` と `= default!` は許可） |
 | AI007 | 例外を握りつぶす catch | `catch { }`、`catch (Exception) { return null; }`、`catch { continue; }` |
 | AI009 | 汎用の例外を投げている | `throw new Exception(...)`、`ApplicationException`、`SystemException` |
+| AI010 | CS4014 を消すために `_ =` で Task を捨てている | `_ = SendAsync();`、`_ = Task.Run(...)` |
+| AI011 | 理由の無い `#nullable disable` | `#nullable disable`（EF Core のマイグレーションは対象外） |
 | AI008 | `Try*` メソッドの結果を無視している | `dict.TryGetValue(k, out var v);`、`int.TryParse(s, out var n);`、`_ = q.TryDequeue(out var x);` |
 | ASYNC002 | キャンセルできない非同期メソッド | `CancellationToken` の引数が無く、中でもトークンを使っていない `async Task SaveAsync(Order o)` |
 | ASYNC003 | トークンがあるのに渡していない | `CancellationToken` を持つメソッドの中で、`CancellationToken.None` や `default` を渡す、または省略可能なトークンを省く |
@@ -93,6 +97,7 @@ ritsu.unity002.allowed_types = MyGame.GameLog
 ritsu.time010.utc_offsets = 9, -9            # UtcNow.AddHours(n) でタイムゾーンとみなす時間（既定: 9, -9）
 ritsu.hc001.excluded_names = LegacyId        # マスタ ID ではない名前を追加する（StatusCode、ExitCode などは組み込み済み）
 ritsu.test001.assertion_methods = CheckSnapshot   # 名前が Assert/Verify/Should/Expect で始まらない Assert ヘルパー
+ritsu.test002.reason_pattern = TICKET:\d+          # スキップの理由が満たすべき正規表現（既定: #123、ABC-123、URL）
 ```
 
 DOC002 の上限は `.editorconfig` で設定する。

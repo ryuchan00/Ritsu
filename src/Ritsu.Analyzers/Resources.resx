@@ -131,4 +131,16 @@
   <data name="WeakTestNoAssertion" xml:space="preserve"><value>has no assertion</value></data>
   <data name="WeakTestConstantOnly" xml:space="preserve"><value>asserts only constants</value></data>
   <data name="WeakTestNotNullOnly" xml:space="preserve"><value>only checks that the result is not null or empty</value></data>
+  <data name="AI010Title" xml:space="preserve"><value>Task discarded with _ =</value></data>
+  <data name="AI010Message" xml:space="preserve"><value>The task from {0} is discarded with _ =, so its exceptions are lost and nothing waits for it. Await it, or pass it to a fire-and-forget helper that logs failures (for UniTask, .Forget()).</value></data>
+  <data name="AI010Description" xml:space="preserve"><value>Assigning a task to _ silences CS4014 without handling the work. An exception in the discarded task is never observed.</value></data>
+  <data name="AI011Title" xml:space="preserve"><value>#nullable disable without a reason</value></data>
+  <data name="AI011Message" xml:space="preserve"><value>#nullable disable turns off nullable checks without a reason. Fix the nullable warnings, or add a comment on the same line or the line above that explains why.</value></data>
+  <data name="AI011Description" xml:space="preserve"><value>Disabling nullable analysis for a file hides every null bug in it. A written reason lets reviewers judge whether it is acceptable.</value></data>
+  <data name="TEST002Title" xml:space="preserve"><value>Test disabled without a tracking issue</value></data>
+  <data name="TEST002Message" xml:space="preserve"><value>Test {0} is disabled. Fix it or delete it; if it must stay disabled, link the issue that tracks it in the reason (#123, ABC-123 or a URL).</value></data>
+  <data name="TEST002Description" xml:space="preserve"><value>A skipped test passes the build without testing anything, and is easily forgotten. Change the accepted reasons with ritsu.test002.reason_pattern.</value></data>
+  <data name="TEST003Title" xml:space="preserve"><value>Test waits for a fixed time</value></data>
+  <data name="TEST003Message" xml:space="preserve"><value>{0} waits for a fixed time in a test. Wait for the condition itself (TaskCompletionSource, a signal, polling with a timeout), or control time with TimeProvider and FakeTimeProvider.</value></data>
+  <data name="TEST003Description" xml:space="preserve"><value>A sleep long enough on one machine is too short on a busy CI machine, and makes every run slower.</value></data>
 </root>

@@ -79,6 +79,12 @@ public static class DiagnosticIds
     /// <summary>A test that cannot fail: no assertion, constants only, or only a not-null check.</summary>
     public const string WeakTest = "TEST001";
 
+    /// <summary>A test skipped or ignored without a link to the issue that tracks it.</summary>
+    public const string DisabledTest = "TEST002";
+
+    /// <summary>A test that waits for a fixed time (Thread.Sleep, Task.Delay).</summary>
+    public const string SleepInTest = "TEST003";
+
     /// <summary>Japanese display text written in code instead of resources.</summary>
     public const string JapaneseTextLiteral = "HC003";
 
@@ -115,6 +121,12 @@ public static class DiagnosticIds
 
     /// <summary>A general exception type is thrown (Exception, ApplicationException, SystemException).</summary>
     public const string GeneralExceptionThrown = "AI009";
+
+    /// <summary>A Task thrown away with "_ =" to silence CS4014.</summary>
+    public const string DiscardedTask = "AI010";
+
+    /// <summary>#nullable disable without a reason.</summary>
+    public const string NullableDisable = "AI011";
 
     /// <summary>Cancellation is treated as normal completion (return on IsCancellationRequested, catch OperationCanceledException).</summary>
     public const string CancellationTreatedAsSuccess = "ASYNC001";
