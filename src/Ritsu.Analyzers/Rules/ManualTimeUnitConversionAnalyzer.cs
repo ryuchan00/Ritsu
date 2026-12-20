@@ -101,7 +101,7 @@ public sealed class ManualTimeUnitConversionAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    private static bool HasUnitWord(string name)
+    internal static bool HasUnitWord(string name)
     {
         foreach (Match m in Words.Matches(name))
         {

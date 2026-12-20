@@ -14,6 +14,8 @@ Rule sets:
 - **ASYNC**: cancellation that is lost or treated as success.
 - **UNITY**: Unity-specific pitfalls.
 - **PERF**: work that stays in builds where it was meant to disappear.
+- **HC / API / CFG**: values and APIs that belong in one designated place (configuration, master data, the project's wrapper).
+- **LINQ**: LINQ calls that fail without context.
 - **AI**: habits of AI-written code that existing analyzers let through, such as placeholder comments,
   stubs, and warnings or exceptions silenced to make the build pass.
 
@@ -35,6 +37,14 @@ the build output can fix the code by itself.
 | TIME008 | A date format written where it is used | `now.ToString("yyyy-MM-dd")`, `ParseExact(s, "yyyy/MM/dd HH:mm", ...)`, `$"{now:yyyy-MM-dd}"` (a `const` or `static readonly` field that defines it once is allowed) |
 | TIME009 | A DateTime whose Kind is left unspecified | `new DateTime(y, m, d)`, `DateTime.Parse(s)` without `DateTimeStyles`, `SpecifyKind(v, DateTimeKind.Unspecified)` |
 | TIME010 | A hardcoded time zone or offset | `FindSystemTimeZoneById("Tokyo Standard Time")`, `new DateTimeOffset(d, TimeSpan.FromHours(9))`, `ToOffset(...)`, `DateTime.UtcNow.AddHours(9)` |
+| TIME011 | A well-known duration written as a plain number | `elapsed > 86400`, `3600`, `36000`, `60 * 60 * 1000` (a `const` definition is allowed) |
+| HC001 | A master data ID compared with a number | `item.ItemId == 1001`, `RoleId != AdminRoleId` (a const), `case 10:` on `StageId`, `QuestId is 5 or 6` |
+| HC002 | A URL written in code | `"https://api.example.com"`, `new Uri("wss://...")` (XML/schema namespaces and test code are skipped) |
+| API001 | Random numbers outside the project's random class | `new Random()`, `Random.Shared`, `UnityEngine.Random.Range(...)` |
+| API002 | `Guid.NewGuid()` outside the project's ID generator | `Guid.NewGuid()`, `Guid.CreateVersion7()` |
+| CFG001 | Environment variables read outside configuration classes | `Environment.GetEnvironmentVariable("API_KEY")` |
+| UNITY002 | `UnityEngine.Debug.Log*` outside the project's log wrapper | `Debug.Log(...)`, `Debug.LogWarning(...)` |
+| LINQ001 | `First`/`Single`/`Last` that fail with "Sequence contains no elements" | `items.First(x => x.Id == id)`, `db.Users.SingleAsync(...)` (use `FirstOrDefault() ?? throw ...`) |
 | DB001 | A database call inside a loop (N+1) | `foreach (...) db.Users.First(...)`, `ids.Select(id => db.Users.Find(id))`, `SaveChanges` in a loop, ADO.NET `Execute*`, Dapper `Query*` |
 | ASYNC001 | Cancellation treated as normal completion | `if (ct.IsCancellationRequested) return;`, `catch (OperationCanceledException) { return; }`, UniTask `SuppressCancellationThrow()` |
 | UNITY001 | A `UnityEngine.Object` checked with a form that skips Unity's `==` | `obj is null`, `obj is not null`, `obj?.M()`, `obj ?? x`, `obj ??= x` |
@@ -48,6 +58,7 @@ the build output can fix the code by itself.
 | AI005 | `[SuppressMessage]` without a Justification | `[SuppressMessage("Usage", "CA2201")]`, `Justification = "<Pending>"` |
 | AI006 | The null-forgiving operator on a value | `user!.Name`, `Find(id)!` (`= null!` and `= default!` initializers are allowed) |
 | AI007 | A catch block that swallows the exception | `catch { }`, `catch (Exception) { return null; }`, `catch { continue; }` |
+| AI009 | A general exception type is thrown | `throw new Exception(...)`, `ApplicationException`, `SystemException` |
 | AI008 | The result of a `Try*` method is ignored | `dict.TryGetValue(k, out var v);`, `int.TryParse(s, out var n);`, `_ = q.TryDequeue(out var x);` |
 | ASYNC002 | An async method that cannot be cancelled | `async Task SaveAsync(Order o)` with no `CancellationToken` parameter and no token used inside |
 | ASYNC003 | A token is available but not passed on | `CancellationToken.None` or `default` passed, or an optional token left out, inside a method that has a `CancellationToken` |
@@ -56,6 +67,18 @@ DB001 knows EF Core (any `IQueryable` that is run: `ToList`, `First`, `Any`, `Fi
 ADO.NET commands and Dapper. A loop is the body or condition of `for`/`foreach`/`while`/`do`, or a lambda passed to
 LINQ to Objects, `List.ForEach` or `Parallel.ForEach`. A query inside an `IQueryable` lambda is not reported,
 because it is translated into the same SQL query.
+
+Rules for "one designated place" take the allowed types from `.editorconfig` (full or simple type names,
+comma separated; nested types are included):
+
+```ini
+[*.cs]
+ritsu.api001.allowed_types = MyGame.GameRandom
+ritsu.api002.allowed_types = MyApp.IdGenerator
+ritsu.cfg001.allowed_types = MyApp.AppSettings    # default: *Settings, *Options, *Config, *Configuration, Program
+ritsu.hc002.allowed_types = MyApp.Endpoints
+ritsu.unity002.allowed_types = MyGame.GameLog
+```
 
 Set the DOC002 limit in `.editorconfig`:
 
@@ -84,7 +107,7 @@ They are off or only suggestions by default; turn them on next to Ritsu:
 
 ```ini
 [*.cs]
-dotnet_diagnostic.CA2201.severity = warning   # do not throw Exception and other reserved types
+dotnet_diagnostic.CA2201.severity = warning   # reserved exception types beyond AI009 (NullReferenceException, ...)
 dotnet_diagnostic.CA1031.severity = warning   # do not catch general exceptions
 dotnet_diagnostic.CA2016.severity = warning   # forward the CancellationToken parameter
 ```
@@ -94,7 +117,7 @@ dotnet_diagnostic.CA2016.severity = warning   # forward the CancellationToken pa
 ```xml
 <!-- For example in Directory.Build.props, to cover every project -->
 <ItemGroup>
-  <PackageReference Include="Ritsu.Analyzers" Version="0.2.0" PrivateAssets="all" />
+  <PackageReference Include="Ritsu.Analyzers" Version="0.3.0" PrivateAssets="all" />
 </ItemGroup>
 ```
 

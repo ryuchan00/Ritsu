@@ -83,4 +83,31 @@
   <data name="PERF001Title" xml:space="preserve"><value>Argument of a [Conditional] method is built ahead of the call</value></data>
   <data name="PERF001Message" xml:space="preserve"><value>'{0}' is built before calling {1}, which is [Conditional("{2}")]. The work stays in builds where the call is removed. Build the value in the argument itself.</value></data>
   <data name="PERF001Description" xml:space="preserve"><value>The compiler removes a call to a [Conditional] method together with its arguments, but not the statements before it.</value></data>
+  <data name="AI009Title" xml:space="preserve"><value>General exception type is thrown</value></data>
+  <data name="AI009Message" xml:space="preserve"><value>Throwing {0} gives callers nothing specific to catch. Throw a specific exception (ArgumentException, InvalidOperationException, KeyNotFoundException) or a custom exception type.</value></data>
+  <data name="AI009Description" xml:space="preserve"><value>Callers can only catch a general exception together with every other failure, including bugs.</value></data>
+  <data name="TIME011Title" xml:space="preserve"><value>Duration is written as a plain number</value></data>
+  <data name="TIME011Message" xml:space="preserve"><value>{0} looks like a duration ({1}). Write it as a TimeSpan, or name it in a const, or read it from configuration or master data.</value></data>
+  <data name="TIME011Description" xml:space="preserve"><value>Numbers such as 3600 and 86400 hide their unit, and a mistyped one (36000 for 3600) looks just as plausible.</value></data>
+  <data name="HC001Title" xml:space="preserve"><value>Master data ID is compared with a number</value></data>
+  <data name="HC001Message" xml:space="preserve"><value>{0} is compared with {1}. IDs belong to master data: compare with a value read from master data, or give the record a flag or type in master data instead.</value></data>
+  <data name="HC001Description" xml:space="preserve"><value>Code that branches on specific IDs breaks when the data changes, and the meaning of the number is invisible.</value></data>
+  <data name="HC002Title" xml:space="preserve"><value>URL is written in code</value></data>
+  <data name="HC002Message" xml:space="preserve"><value>The URL "{0}" is written in code. Read it from configuration, so that each environment can use its own.</value></data>
+  <data name="HC002Description" xml:space="preserve"><value>URLs differ between development, staging and production. XML and schema namespaces, test code and allowed types are not reported.</value></data>
+  <data name="API001Title" xml:space="preserve"><value>Random numbers are created directly</value></data>
+  <data name="API001Message" xml:space="preserve"><value>{0} creates random numbers outside the project's random class. Use that class (set it in ritsu.api001.allowed_types), so that seeds and tests can control the values.</value></data>
+  <data name="API001Description" xml:space="preserve"><value>Random numbers from many places cannot be reproduced or replaced in tests.</value></data>
+  <data name="API002Title" xml:space="preserve"><value>Guid.NewGuid() is called directly</value></data>
+  <data name="API002Message" xml:space="preserve"><value>{0} is called outside the project's ID generator. Use the generator (set it in ritsu.api002.allowed_types), so that tests can control the IDs.</value></data>
+  <data name="API002Description" xml:space="preserve"><value>IDs generated in many places cannot be fixed in tests or switched to another scheme later.</value></data>
+  <data name="CFG001Title" xml:space="preserve"><value>Environment variable is read outside configuration</value></data>
+  <data name="CFG001Message" xml:space="preserve"><value>{0} reads an environment variable outside the configuration classes. Read it once in the settings class and pass the value on.</value></data>
+  <data name="CFG001Description" xml:space="preserve"><value>Environment variables read here and there hide what the application depends on. Types named *Settings, *Options, *Config, *Configuration and Program, and types in ritsu.cfg001.allowed_types, are allowed.</value></data>
+  <data name="UNITY002Title" xml:space="preserve"><value>Debug.Log is called directly</value></data>
+  <data name="UNITY002Message" xml:space="preserve"><value>{0} is called outside the project's log wrapper. Use the wrapper (set it in ritsu.unity002.allowed_types).</value></data>
+  <data name="UNITY002Description" xml:space="preserve"><value>A wrapper decides in one place which logs are kept in which build, and can strip them with [Conditional].</value></data>
+  <data name="LINQ001Title" xml:space="preserve"><value>First/Single/Last fails without context</value></data>
+  <data name="LINQ001Message" xml:space="preserve"><value>{0} throws InvalidOperationException that does not say what was missing. Use {1} and throw a specific exception, for example ?? throw new NotFoundException(id).</value></data>
+  <data name="LINQ001Description" xml:space="preserve"><value>'Sequence contains no elements' does not tell which data was missing. Test code is not reported.</value></data>
 </root>

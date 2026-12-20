@@ -10,6 +10,10 @@ namespace Ritsu.Analyzers;
 ///   ASYNC = asynchronous code and cancellation
 ///   UNITY = Unity
 ///   PERF = performance
+///   HC   = hardcoded values that belong in configuration or master data
+///   API  = APIs that must go through the project's own wrapper
+///   CFG  = configuration access
+///   LINQ = LINQ usage
 /// </summary>
 public static class DiagnosticIds
 {
@@ -43,6 +47,30 @@ public static class DiagnosticIds
     /// <summary>A time zone or UTC offset is hardcoded ("Tokyo Standard Time", TimeSpan.FromHours(9), UtcNow.AddHours(9)).</summary>
     public const string HardcodedTimeZone = "TIME010";
 
+    /// <summary>A well-known duration number (3600, 86400, 60 * 60 * 24 ...) written as a plain number.</summary>
+    public const string DurationNumber = "TIME011";
+
+    /// <summary>A master data ID compared with a number (item.ItemId == 1001).</summary>
+    public const string MasterIdLiteral = "HC001";
+
+    /// <summary>A URL written in code instead of configuration.</summary>
+    public const string UrlLiteral = "HC002";
+
+    /// <summary>Random numbers created outside the project's random class.</summary>
+    public const string DirectRandom = "API001";
+
+    /// <summary>Guid.NewGuid() called outside the project's ID generator.</summary>
+    public const string DirectNewGuid = "API002";
+
+    /// <summary>Environment variables read outside the configuration classes.</summary>
+    public const string EnvironmentVariableAccess = "CFG001";
+
+    /// <summary>UnityEngine.Debug.Log* called outside the project's log wrapper.</summary>
+    public const string DirectUnityDebugLog = "UNITY002";
+
+    /// <summary>First/Single/Last that throws InvalidOperationException with no context when nothing matches.</summary>
+    public const string FirstWithoutContext = "LINQ001";
+
     /// <summary>A comment that stands in for omitted code ("... existing code ...", "Add your logic here").</summary>
     public const string PlaceholderComment = "AI001";
 
@@ -67,6 +95,9 @@ public static class DiagnosticIds
 
     /// <summary>The bool result of a Try* method (TryGetValue, TryParse, ...) is ignored.</summary>
     public const string IgnoredTryResult = "AI008";
+
+    /// <summary>A general exception type is thrown (Exception, ApplicationException, SystemException).</summary>
+    public const string GeneralExceptionThrown = "AI009";
 
     /// <summary>Cancellation is treated as normal completion (return on IsCancellationRequested, catch OperationCanceledException).</summary>
     public const string CancellationTreatedAsSuccess = "ASYNC001";

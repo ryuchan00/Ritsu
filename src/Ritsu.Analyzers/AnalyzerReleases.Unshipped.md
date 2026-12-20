@@ -14,3 +14,12 @@ TIME010 | Maintainability | Warning | HardcodedTimeZoneAnalyzer
 ASYNC001 | Reliability | Warning | CancellationTreatedAsSuccessAnalyzer
 UNITY001 | Reliability | Warning | UnityObjectNullCheckAnalyzer
 PERF001 | Performance | Warning | ConditionalArgumentAnalyzer
+AI009 | Reliability | Warning | GeneralExceptionThrownAnalyzer
+TIME011 | Maintainability | Warning | DurationNumberAnalyzer
+HC001 | Maintainability | Warning | MasterIdLiteralAnalyzer
+HC002 | Maintainability | Warning | UrlLiteralAnalyzer
+API001 | Maintainability | Warning | WrappedApiAnalyzer
+API002 | Maintainability | Warning | WrappedApiAnalyzer
+CFG001 | Maintainability | Warning | WrappedApiAnalyzer
+UNITY002 | Maintainability | Warning | WrappedApiAnalyzer
+LINQ001 | Reliability | Warning | FirstWithoutContextAnalyzer

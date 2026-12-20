@@ -83,4 +83,31 @@
   <data name="PERF001Title" xml:space="preserve"><value>[Conditional] メソッドの引数を呼び出しの前に組み立てている</value></data>
   <data name="PERF001Message" xml:space="preserve"><value>'{0}' は、[Conditional("{2}")] の {1} を呼ぶ前に組み立てられています。呼び出しが消えるビルドでも、組み立ての処理は残ります。引数の中で直接組み立ててください。</value></data>
   <data name="PERF001Description" xml:space="preserve"><value>コンパイラーは [Conditional] メソッドの呼び出しを引数ごと取り除きますが、その前の文は取り除きません。</value></data>
+  <data name="AI009Title" xml:space="preserve"><value>汎用の例外を投げている</value></data>
+  <data name="AI009Message" xml:space="preserve"><value>{0} を投げると、呼び出し元はこの失敗だけを選んで catch できません。具体的な例外（ArgumentException、InvalidOperationException、KeyNotFoundException など）か独自の例外を投げてください。</value></data>
+  <data name="AI009Description" xml:space="preserve"><value>汎用の例外は、バグを含むほかのすべての失敗とまとめてしか catch できません。</value></data>
+  <data name="TIME011Title" xml:space="preserve"><value>時間をただの数値で書いている</value></data>
+  <data name="TIME011Message" xml:space="preserve"><value>{0} は時間の長さ（{1}）に見えます。TimeSpan で書くか、const で名前を付けるか、設定やマスタデータから読んでください。</value></data>
+  <data name="TIME011Description" xml:space="preserve"><value>3600 や 86400 といった数値は単位が見えず、3600 のつもりの 36000 のような打ち間違いも同じようにもっともらしく見えます。</value></data>
+  <data name="HC001Title" xml:space="preserve"><value>マスタの ID を数値と比較している</value></data>
+  <data name="HC001Message" xml:space="preserve"><value>{0} を {1} と比較しています。ID はマスタデータのものです。マスタから読んだ値と比較するか、マスタにフラグや種別を持たせてください。</value></data>
+  <data name="HC001Description" xml:space="preserve"><value>特定の ID で分岐するコードはデータが変わると壊れ、数値の意味も読み取れません。</value></data>
+  <data name="HC002Title" xml:space="preserve"><value>URL をコードに書いている</value></data>
+  <data name="HC002Message" xml:space="preserve"><value>URL "{0}" がコードに書かれています。環境ごとに変えられるよう、設定から読んでください。</value></data>
+  <data name="HC002Description" xml:space="preserve"><value>URL は開発・ステージング・本番で変わります。XML やスキーマの名前空間、テストコード、許可した型は報告しません。</value></data>
+  <data name="API001Title" xml:space="preserve"><value>乱数を直接作っている</value></data>
+  <data name="API001Message" xml:space="preserve"><value>{0} が、プロジェクトの乱数クラスの外で乱数を作っています。そのクラス（ritsu.api001.allowed_types に設定）を使い、シードやテストで値を制御できるようにしてください。</value></data>
+  <data name="API001Description" xml:space="preserve"><value>あちこちで作った乱数は、再現することもテストで差し替えることもできません。</value></data>
+  <data name="API002Title" xml:space="preserve"><value>Guid.NewGuid() を直接呼んでいる</value></data>
+  <data name="API002Message" xml:space="preserve"><value>{0} が、プロジェクトの ID 生成クラスの外で呼ばれています。生成クラス（ritsu.api002.allowed_types に設定）を使い、テストで ID を制御できるようにしてください。</value></data>
+  <data name="API002Description" xml:space="preserve"><value>あちこちで作った ID は、テストで固定することも、あとで別の方式に変えることもできません。</value></data>
+  <data name="CFG001Title" xml:space="preserve"><value>設定クラスの外で環境変数を読んでいる</value></data>
+  <data name="CFG001Message" xml:space="preserve"><value>{0} が、設定クラスの外で環境変数を読んでいます。設定クラスで一度だけ読み、値を渡してください。</value></data>
+  <data name="CFG001Description" xml:space="preserve"><value>あちこちで環境変数を読むと、アプリが何に依存しているかが見えなくなります。名前が *Settings、*Options、*Config、*Configuration の型と Program、ritsu.cfg001.allowed_types の型は許可します。</value></data>
+  <data name="UNITY002Title" xml:space="preserve"><value>Debug.Log を直接呼んでいる</value></data>
+  <data name="UNITY002Message" xml:space="preserve"><value>{0} が、プロジェクトのログラッパーの外で呼ばれています。ラッパー（ritsu.unity002.allowed_types に設定）を使ってください。</value></data>
+  <data name="UNITY002Description" xml:space="preserve"><value>ラッパーがあれば、どのビルドにどのログを残すかを 1 か所で決められ、[Conditional] で取り除くこともできます。</value></data>
+  <data name="LINQ001Title" xml:space="preserve"><value>First/Single/Last が手がかりなしに失敗する</value></data>
+  <data name="LINQ001Message" xml:space="preserve"><value>{0} は、何が見つからなかったかを示さない InvalidOperationException を投げます。{1} を使い、?? throw new NotFoundException(id) のように具体的な例外を投げてください。</value></data>
+  <data name="LINQ001Description" xml:space="preserve"><value>「Sequence contains no elements」では、どのデータが無かったのか分かりません。テストコードは報告しません。</value></data>
 </root>

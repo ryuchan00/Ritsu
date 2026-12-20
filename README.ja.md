@@ -13,6 +13,8 @@ AI や人が書いたコードに、チーム固有の約束を機械的に守�
 - **ASYNC**: 失われたり成功扱いされたりするキャンセル
 - **UNITY**: Unity 固有の落とし穴
 - **PERF**: 消えるはずのビルドに残る処理
+- **HC / API / CFG**: 決めた 1 か所（設定、マスタデータ、プロジェクトのラッパー）に置くべき値や API
+- **LINQ**: 手がかりなしに失敗する LINQ の呼び出し
 - **AI**: 既存の linter が見逃す、AI が書いたコードのクセ（省略の目印コメント、仮実装、ビルドを通すための警告や例外の握りつぶし）
 
 考え方は「プロンプトより規約」である。チームの規約をプロンプトで AI に頼むのではなく、ビルドが AI に伝える。
@@ -32,6 +34,14 @@ AI や人が書いたコードに、チーム固有の約束を機械的に守�
 | TIME008 | 日付の書式を使う場所に直書きしている | `now.ToString("yyyy-MM-dd")`、`ParseExact(s, "yyyy/MM/dd HH:mm", ...)`、`$"{now:yyyy-MM-dd}"`（1 か所で定義する `const` や `static readonly` フィールドは許可） |
 | TIME009 | Kind を指定していない DateTime | `new DateTime(y, m, d)`、`DateTimeStyles` なしの `DateTime.Parse(s)`、`SpecifyKind(v, DateTimeKind.Unspecified)` |
 | TIME010 | タイムゾーンや時差の直書き | `FindSystemTimeZoneById("Tokyo Standard Time")`、`new DateTimeOffset(d, TimeSpan.FromHours(9))`、`ToOffset(...)`、`DateTime.UtcNow.AddHours(9)` |
+| TIME011 | 時間の長さをただの数値で書いている | `elapsed > 86400`、`3600`、`36000`、`60 * 60 * 1000`（`const` での定義は許可） |
+| HC001 | マスタの ID を数値と比較している | `item.ItemId == 1001`、`RoleId != AdminRoleId`（const）、`StageId` の `case 10:`、`QuestId is 5 or 6` |
+| HC002 | URL をコードに書いている | `"https://api.example.com"`、`new Uri("wss://...")`（XML やスキーマの名前空間、テストコードは対象外） |
+| API001 | プロジェクトの乱数クラスの外で乱数を作っている | `new Random()`、`Random.Shared`、`UnityEngine.Random.Range(...)` |
+| API002 | プロジェクトの ID 生成クラスの外で `Guid.NewGuid()` を呼んでいる | `Guid.NewGuid()`、`Guid.CreateVersion7()` |
+| CFG001 | 設定クラスの外で環境変数を読んでいる | `Environment.GetEnvironmentVariable("API_KEY")` |
+| UNITY002 | プロジェクトのログラッパーの外で `UnityEngine.Debug.Log*` を呼んでいる | `Debug.Log(...)`、`Debug.LogWarning(...)` |
+| LINQ001 | 「Sequence contains no elements」で失敗する `First`/`Single`/`Last` | `items.First(x => x.Id == id)`、`db.Users.SingleAsync(...)`（`FirstOrDefault() ?? throw ...` を使う） |
 | DB001 | ループの中のデータベースアクセス（N+1） | `foreach (...) db.Users.First(...)`、`ids.Select(id => db.Users.Find(id))`、ループ内の `SaveChanges`、ADO.NET の `Execute*`、Dapper の `Query*` |
 | ASYNC001 | キャンセルを正常終了として扱っている | `if (ct.IsCancellationRequested) return;`、`catch (OperationCanceledException) { return; }`、UniTask の `SuppressCancellationThrow()` |
 | UNITY001 | Unity の `==` を通らない形で `UnityEngine.Object` を null チェックしている | `obj is null`、`obj is not null`、`obj?.M()`、`obj ?? x`、`obj ??= x` |
@@ -45,6 +55,7 @@ AI や人が書いたコードに、チーム固有の約束を機械的に守�
 | AI005 | Justification の無い `[SuppressMessage]` | `[SuppressMessage("Usage", "CA2201")]`、`Justification = "<Pending>"` |
 | AI006 | 値に付けた null 免除演算子 | `user!.Name`、`Find(id)!`（初期化子の `= null!` と `= default!` は許可） |
 | AI007 | 例外を握りつぶす catch | `catch { }`、`catch (Exception) { return null; }`、`catch { continue; }` |
+| AI009 | 汎用の例外を投げている | `throw new Exception(...)`、`ApplicationException`、`SystemException` |
 | AI008 | `Try*` メソッドの結果を無視している | `dict.TryGetValue(k, out var v);`、`int.TryParse(s, out var n);`、`_ = q.TryDequeue(out var x);` |
 | ASYNC002 | キャンセルできない非同期メソッド | `CancellationToken` の引数が無く、中でもトークンを使っていない `async Task SaveAsync(Order o)` |
 | ASYNC003 | トークンがあるのに渡していない | `CancellationToken` を持つメソッドの中で、`CancellationToken.None` や `default` を渡す、または省略可能なトークンを省く |
@@ -53,6 +64,17 @@ DB001 は EF Core（実行される `IQueryable` の `ToList`、`First`、`Any`�
 ADO.NET のコマンド、Dapper を認識する。ループとみなすのは `for`/`foreach`/`while`/`do` の本体と条件式、
 LINQ to Objects・`List.ForEach`・`Parallel.ForEach` に渡したラムダである。`IQueryable` のラムダ内のクエリは
 同じ SQL に変換されるので報告しない。
+
+「決めた 1 か所でだけ使う」ルールは、許可する型を `.editorconfig` で指定する（完全名か単純名をカンマ区切りで。入れ子の型も含む）。
+
+```ini
+[*.cs]
+ritsu.api001.allowed_types = MyGame.GameRandom
+ritsu.api002.allowed_types = MyApp.IdGenerator
+ritsu.cfg001.allowed_types = MyApp.AppSettings    # 既定: *Settings、*Options、*Config、*Configuration、Program
+ritsu.hc002.allowed_types = MyApp.Endpoints
+ritsu.unity002.allowed_types = MyGame.GameLog
+```
 
 DOC002 の上限は `.editorconfig` で設定する。
 
@@ -80,7 +102,7 @@ TIME ルールが意図的に検出しないもの（誤検知を避けるため
 
 ```ini
 [*.cs]
-dotnet_diagnostic.CA2201.severity = warning   # Exception などの予約済みの例外を投げない
+dotnet_diagnostic.CA2201.severity = warning   # AI009 以外の予約済みの例外（NullReferenceException など）
 dotnet_diagnostic.CA1031.severity = warning   # 汎用の例外を catch しない
 dotnet_diagnostic.CA2016.severity = warning   # CancellationToken を転送する
 ```
@@ -174,7 +196,7 @@ git push origin v0.1.0
 ```xml
 <!-- Directory.Build.props などで全プロジェクトに入れる -->
 <ItemGroup>
-  <PackageReference Include="Ritsu.Analyzers" Version="0.2.0" PrivateAssets="all" />
+  <PackageReference Include="Ritsu.Analyzers" Version="0.3.0" PrivateAssets="all" />
 </ItemGroup>
 ```
 
