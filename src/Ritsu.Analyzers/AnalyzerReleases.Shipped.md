@@ -56,3 +56,13 @@ API002 | Maintainability | Warning | WrappedApiAnalyzer
 CFG001 | Maintainability | Warning | WrappedApiAnalyzer
 UNITY002 | Maintainability | Warning | WrappedApiAnalyzer
 LINQ001 | Reliability | Warning | FirstWithoutContextAnalyzer
+
+## Release 0.4.0
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+UNITY003 | Reliability | Warning | AsyncVoidUniTaskAnalyzer
+HC003 | Maintainability | Warning | JapaneseTextLiteralAnalyzer
+STYLE001 | Maintainability | Warning | DeclarationOrderAnalyzer
