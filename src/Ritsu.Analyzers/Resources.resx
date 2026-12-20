@@ -62,10 +62,25 @@
   <data name="AI008Title" xml:space="preserve"><value>Result of a Try method is ignored</value></data>
   <data name="AI008Message" xml:space="preserve"><value>The result of {0} is ignored, so the out value is used even when the operation failed. Check the result, for example with if ({0}(...)).</value></data>
   <data name="AI008Description" xml:space="preserve"><value>A Try method reports failure only through its bool result. When the result is ignored, the out value is default and the failure goes unnoticed.</value></data>
-  <data name="AI009Title" xml:space="preserve"><value>Async method cannot be cancelled</value></data>
-  <data name="AI009Message" xml:space="preserve"><value>{0} is asynchronous but takes no CancellationToken. Add a CancellationToken parameter and pass it to the asynchronous calls inside.</value></data>
-  <data name="AI009Description" xml:space="preserve"><value>Work that cannot be cancelled keeps running after the user, the request or the scene is gone. Overrides, interface implementations, Main and test methods are not reported.</value></data>
-  <data name="AI010Title" xml:space="preserve"><value>CancellationToken is not passed on</value></data>
-  <data name="AI010Message" xml:space="preserve"><value>A CancellationToken ({0}) is available, but this call gets none. Pass {0}.</value></data>
-  <data name="AI010Description" xml:space="preserve"><value>Passing CancellationToken.None or default, or leaving out an optional token, cuts the chain of cancellation.</value></data>
+  <data name="ASYNC002Title" xml:space="preserve"><value>Async method cannot be cancelled</value></data>
+  <data name="ASYNC002Message" xml:space="preserve"><value>{0} is asynchronous but takes no CancellationToken. Add a CancellationToken parameter and pass it to the asynchronous calls inside.</value></data>
+  <data name="ASYNC002Description" xml:space="preserve"><value>Work that cannot be cancelled keeps running after the user, the request or the scene is gone. Overrides, interface implementations, Main and test methods are not reported.</value></data>
+  <data name="ASYNC003Title" xml:space="preserve"><value>CancellationToken is not passed on</value></data>
+  <data name="ASYNC003Message" xml:space="preserve"><value>A CancellationToken ({0}) is available, but this call gets none. Pass {0}.</value></data>
+  <data name="ASYNC003Description" xml:space="preserve"><value>Passing CancellationToken.None or default, or leaving out an optional token, cuts the chain of cancellation.</value></data>
+  <data name="TIME009Title" xml:space="preserve"><value>DateTimeKind is not specified</value></data>
+  <data name="TIME009Message" xml:space="preserve"><value>{0} creates a DateTime whose Kind depends on the input or is Unspecified. Pass DateTimeKind.Utc (or DateTimeStyles for parsing), or use DateTimeOffset.</value></data>
+  <data name="TIME009Description" xml:space="preserve"><value>ToUniversalTime() treats an Unspecified value as local time and ToLocalTime() treats it as UTC, so the value shifts by the server's offset.</value></data>
+  <data name="TIME010Title" xml:space="preserve"><value>Time zone is hardcoded</value></data>
+  <data name="TIME010Message" xml:space="preserve"><value>The time zone {0} is written in the code. Read the time zone ID from configuration and convert with TimeZoneInfo.</value></data>
+  <data name="TIME010Description" xml:space="preserve"><value>A fixed offset ignores daylight saving time and other regions, and Windows time zone IDs such as "Tokyo Standard Time" fail on Linux, which uses "Asia/Tokyo".</value></data>
+  <data name="ASYNC001Title" xml:space="preserve"><value>Cancellation is treated as normal completion</value></data>
+  <data name="ASYNC001Message" xml:space="preserve"><value>{0} ends the work as if it had succeeded. Call ThrowIfCancellationRequested() or let OperationCanceledException propagate, so callers can tell that it was cancelled.</value></data>
+  <data name="ASYNC001Description" xml:space="preserve"><value>When cancellation returns normally, callers continue with results that were never produced. Main and top-level statements are not reported.</value></data>
+  <data name="UNITY001Title" xml:space="preserve"><value>UnityEngine.Object is checked with a null form that skips Unity's check</value></data>
+  <data name="UNITY001Message" xml:space="preserve"><value>{0} is a UnityEngine.Object, and '{1}' does not use Unity's == operator, so a destroyed object counts as alive. Use == null or != null.</value></data>
+  <data name="UNITY001Description" xml:space="preserve"><value>UnityEngine.Object overloads == so that destroyed objects equal null. 'is null', 'is not null', '?.', '??' and '??=' bypass that operator.</value></data>
+  <data name="PERF001Title" xml:space="preserve"><value>Argument of a [Conditional] method is built ahead of the call</value></data>
+  <data name="PERF001Message" xml:space="preserve"><value>'{0}' is built before calling {1}, which is [Conditional("{2}")]. The work stays in builds where the call is removed. Build the value in the argument itself.</value></data>
+  <data name="PERF001Description" xml:space="preserve"><value>The compiler removes a call to a [Conditional] method together with its arguments, but not the statements before it.</value></data>
 </root>

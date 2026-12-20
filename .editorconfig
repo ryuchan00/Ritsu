@@ -13,7 +13,12 @@ dotnet_diagnostic.TIME005.severity = warning
 dotnet_diagnostic.TIME006.severity = warning
 dotnet_diagnostic.TIME007.severity = warning
 dotnet_diagnostic.TIME008.severity = warning
+dotnet_diagnostic.TIME009.severity = warning
+dotnet_diagnostic.TIME010.severity = warning
 dotnet_diagnostic.DB001.severity = warning
+dotnet_diagnostic.ASYNC001.severity = warning
+dotnet_diagnostic.UNITY001.severity = warning
+dotnet_diagnostic.PERF001.severity = warning
 dotnet_diagnostic.DOC001.severity = warning
 dotnet_diagnostic.DOC002.severity = warning
 # ritsu.doc002.max_lines = 10
@@ -25,8 +30,8 @@ dotnet_diagnostic.AI005.severity = warning
 dotnet_diagnostic.AI006.severity = warning
 dotnet_diagnostic.AI007.severity = warning
 dotnet_diagnostic.AI008.severity = warning
-dotnet_diagnostic.AI009.severity = warning
-dotnet_diagnostic.AI010.severity = warning
+dotnet_diagnostic.ASYNC002.severity = warning
+dotnet_diagnostic.ASYNC003.severity = warning
 
 # Built-in .NET rules that Ritsu recommends instead of duplicating
 dotnet_diagnostic.CA2201.severity = warning

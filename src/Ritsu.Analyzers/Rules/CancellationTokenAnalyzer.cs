@@ -7,14 +7,14 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Ritsu.Analyzers.Rules;
 
 /// <summary>
-/// AI009 / AI010: cancellation that does not reach the work.
+/// ASYNC002 / ASYNC003: cancellation that does not reach the work.
 ///
-/// AI009 - an asynchronous method (returning Task, ValueTask, UniTask or async void) that cannot be cancelled:
+/// ASYNC002 - an asynchronous method (returning Task, ValueTask, UniTask or async void) that cannot be cancelled:
 /// it has no CancellationToken parameter and uses no token inside (such as destroyCancellationToken in Unity).
 ///   public async Task SaveAsync(Order order) { ... }      -> SaveAsync(Order order, CancellationToken ct)
 /// Not reported: overrides, interface implementations, Main, test methods, and methods with no body.
 ///
-/// AI010 - a token is available (a CancellationToken parameter) but is not passed on:
+/// ASYNC003 - a token is available (a CancellationToken parameter) but is not passed on:
 ///   await db.SaveChangesAsync(CancellationToken.None);
 ///   await client.GetAsync(url, default);
 ///   await stream.ReadAsync(buffer);                        // optional token left out

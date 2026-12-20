@@ -9,9 +9,9 @@ public class CancellationTokenAnalyzerTests
         using System.Threading.Tasks;
         class C
         {
-            public async Task {|AI009:SaveAsync|}(int id) => await Task.Delay(id);
-            public Task<int> {|AI009:LoadAsync|}() => Task.FromResult(1);
-            async void {|AI009:OnClick|}() => await Task.Yield();
+            public async Task {|ASYNC002:SaveAsync|}(int id) => await Task.Delay(id);
+            public Task<int> {|ASYNC002:LoadAsync|}() => Task.FromResult(1);
+            async void {|ASYNC002:OnClick|}() => await Task.Yield();
         }
         """);
 
@@ -47,18 +47,18 @@ public class CancellationTokenAnalyzerTests
         {
             async Task A(CancellationToken ct)
             {
-                await Task.Delay(1, {|AI010:CancellationToken.None|});
-                await Task.Delay(1, {|AI010:default|});
+                await Task.Delay(1, {|ASYNC003:CancellationToken.None|});
+                await Task.Delay(1, {|ASYNC003:default|});
             }
 
             async Task B(Stream s, byte[] buffer, CancellationToken cancellationToken)
             {
-                await {|AI010:s.ReadAsync(buffer)|};
+                await {|ASYNC003:s.ReadAsync(buffer)|};
                 await s.ReadAsync(buffer, cancellationToken);
             }
 
-            // No token available here: nothing to pass on (AI009 asks for a parameter instead)
-            async Task {|AI009:D|}() => await Task.Delay(1, CancellationToken.None);
+            // No token available here: nothing to pass on (ASYNC002 asks for a parameter instead)
+            async Task {|ASYNC002:D|}() => await Task.Delay(1, CancellationToken.None);
         }
         """);
 }

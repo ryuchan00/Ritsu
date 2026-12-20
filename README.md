@@ -6,11 +6,14 @@ Ritsu is a set of custom Roslyn analyzers for C#, distributed as the NuGet packa
 "Ritsu" (律) is Japanese for "rule" or "discipline". It enforces team conventions on code
 written by people and AI alike, so that the rules hold without relying on review.
 
-It has four rule sets so far:
+Rule sets:
 
 - **TIME**: hardcoded times, times that belong in master data, and code or tests that read the system clock.
 - **DB**: database access patterns, such as queries inside loops (N+1).
 - **DOC**: comments that are hard to read, such as escaped angle brackets and very long blocks.
+- **ASYNC**: cancellation that is lost or treated as success.
+- **UNITY**: Unity-specific pitfalls.
+- **PERF**: work that stays in builds where it was meant to disappear.
 - **AI**: habits of AI-written code that existing analyzers let through, such as placeholder comments,
   stubs, and warnings or exceptions silenced to make the build pass.
 
@@ -30,7 +33,12 @@ the build output can fix the code by itself.
 | TIME006 | A test that depends on the current time (use `FakeTimeProvider`) | `DateTime.Now` or `TimeProvider.System` in a test project or a `[Fact]`/`[Test]`/`[TestMethod]` |
 | TIME007 | A time unit converted by hand | `AutoRecoveryMinutes * 60`, `timeoutSec * 1000`, `elapsedMs / 1000` (use `TimeSpan.FromMinutes(x).TotalSeconds`) |
 | TIME008 | A date format written where it is used | `now.ToString("yyyy-MM-dd")`, `ParseExact(s, "yyyy/MM/dd HH:mm", ...)`, `$"{now:yyyy-MM-dd}"` (a `const` or `static readonly` field that defines it once is allowed) |
+| TIME009 | A DateTime whose Kind is left unspecified | `new DateTime(y, m, d)`, `DateTime.Parse(s)` without `DateTimeStyles`, `SpecifyKind(v, DateTimeKind.Unspecified)` |
+| TIME010 | A hardcoded time zone or offset | `FindSystemTimeZoneById("Tokyo Standard Time")`, `new DateTimeOffset(d, TimeSpan.FromHours(9))`, `ToOffset(...)`, `DateTime.UtcNow.AddHours(9)` |
 | DB001 | A database call inside a loop (N+1) | `foreach (...) db.Users.First(...)`, `ids.Select(id => db.Users.Find(id))`, `SaveChanges` in a loop, ADO.NET `Execute*`, Dapper `Query*` |
+| ASYNC001 | Cancellation treated as normal completion | `if (ct.IsCancellationRequested) return;`, `catch (OperationCanceledException) { return; }`, UniTask `SuppressCancellationThrow()` |
+| UNITY001 | A `UnityEngine.Object` checked with a form that skips Unity's `==` | `obj is null`, `obj is not null`, `obj?.M()`, `obj ?? x`, `obj ??= x` |
+| PERF001 | An argument of a `[Conditional]` method built in a local before the call | `var msg = $"..."; GameLog.Warning(msg);` where `Warning` is `[Conditional("DEVELOPMENT_BUILD")]` |
 | DOC001 | `&lt;` or `&gt;` in a comment | `/// Returns a List&lt;T&gt;.` (use `<see cref="List{T}"/>`), `/// x =&gt; x.Name` (`>` needs no escaping), `// a &lt; b` |
 | DOC002 | A comment block longer than the limit (10 lines by default) | consecutive `//` lines, a `/* */` comment or an XML doc comment; a header on the first line of the file is skipped |
 | AI001 | A comment that stands in for omitted code | `// ... existing code ...`, `// Add your logic here`, `// TODO: implement`, `// 以下省略` |
@@ -41,8 +49,8 @@ the build output can fix the code by itself.
 | AI006 | The null-forgiving operator on a value | `user!.Name`, `Find(id)!` (`= null!` and `= default!` initializers are allowed) |
 | AI007 | A catch block that swallows the exception | `catch { }`, `catch (Exception) { return null; }`, `catch { continue; }` |
 | AI008 | The result of a `Try*` method is ignored | `dict.TryGetValue(k, out var v);`, `int.TryParse(s, out var n);`, `_ = q.TryDequeue(out var x);` |
-| AI009 | An async method that cannot be cancelled | `async Task SaveAsync(Order o)` with no `CancellationToken` parameter and no token used inside |
-| AI010 | A token is available but not passed on | `CancellationToken.None` or `default` passed, or an optional token left out, inside a method that has a `CancellationToken` |
+| ASYNC002 | An async method that cannot be cancelled | `async Task SaveAsync(Order o)` with no `CancellationToken` parameter and no token used inside |
+| ASYNC003 | A token is available but not passed on | `CancellationToken.None` or `default` passed, or an optional token left out, inside a method that has a `CancellationToken` |
 
 DB001 knows EF Core (any `IQueryable` that is run: `ToList`, `First`, `Any`, `Find`, ... and `SaveChanges`),
 ADO.NET commands and Dapper. A loop is the body or condition of `for`/`foreach`/`while`/`do`, or a lambda passed to

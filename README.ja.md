@@ -5,11 +5,14 @@
 チームの規律をコードに課す C# lint（Roslyn Analyzer）。NuGet パッケージ `Ritsu.Analyzers` として配布する。
 AI や人が書いたコードに、チーム固有の約束を機械的に守らせることを目的にする。
 
-現在のルール群は 4 つある。
+ルール群は次のとおり。
 
 - **TIME**: 時刻のハードコード、マスタデータで持つべき時刻、システム時計を直接読むコードやテスト
 - **DB**: データベースアクセスのパターン（ループの中のクエリ、いわゆる N+1）
 - **DOC**: 読みにくいコメント（エスケープされた山かっこ、長すぎるコメント）
+- **ASYNC**: 失われたり成功扱いされたりするキャンセル
+- **UNITY**: Unity 固有の落とし穴
+- **PERF**: 消えるはずのビルドに残る処理
 - **AI**: 既存の linter が見逃す、AI が書いたコードのクセ（省略の目印コメント、仮実装、ビルドを通すための警告や例外の握りつぶし）
 
 考え方は「プロンプトより規約」である。チームの規約をプロンプトで AI に頼むのではなく、ビルドが AI に伝える。
@@ -27,7 +30,12 @@ AI や人が書いたコードに、チーム固有の約束を機械的に守�
 | TIME006 | テストが現在時刻に依存している（`FakeTimeProvider` を使う） | テストプロジェクトや `[Fact]`/`[Test]`/`[TestMethod]` の中の `DateTime.Now`、`TimeProvider.System` |
 | TIME007 | 時間の単位を手で換算している | `AutoRecoveryMinutes * 60`、`timeoutSec * 1000`、`elapsedMs / 1000`（`TimeSpan.FromMinutes(x).TotalSeconds` を使う） |
 | TIME008 | 日付の書式を使う場所に直書きしている | `now.ToString("yyyy-MM-dd")`、`ParseExact(s, "yyyy/MM/dd HH:mm", ...)`、`$"{now:yyyy-MM-dd}"`（1 か所で定義する `const` や `static readonly` フィールドは許可） |
+| TIME009 | Kind を指定していない DateTime | `new DateTime(y, m, d)`、`DateTimeStyles` なしの `DateTime.Parse(s)`、`SpecifyKind(v, DateTimeKind.Unspecified)` |
+| TIME010 | タイムゾーンや時差の直書き | `FindSystemTimeZoneById("Tokyo Standard Time")`、`new DateTimeOffset(d, TimeSpan.FromHours(9))`、`ToOffset(...)`、`DateTime.UtcNow.AddHours(9)` |
 | DB001 | ループの中のデータベースアクセス（N+1） | `foreach (...) db.Users.First(...)`、`ids.Select(id => db.Users.Find(id))`、ループ内の `SaveChanges`、ADO.NET の `Execute*`、Dapper の `Query*` |
+| ASYNC001 | キャンセルを正常終了として扱っている | `if (ct.IsCancellationRequested) return;`、`catch (OperationCanceledException) { return; }`、UniTask の `SuppressCancellationThrow()` |
+| UNITY001 | Unity の `==` を通らない形で `UnityEngine.Object` を null チェックしている | `obj is null`、`obj is not null`、`obj?.M()`、`obj ?? x`、`obj ??= x` |
+| PERF001 | `[Conditional]` メソッドの引数を呼び出し前にローカル変数で組み立てている | `Warning` が `[Conditional("DEVELOPMENT_BUILD")]` のときの `var msg = $"..."; GameLog.Warning(msg);` |
 | DOC001 | コメント中の `&lt;` や `&gt;` | `/// Returns a List&lt;T&gt;.`（`<see cref="List{T}"/>` を使う）、`/// x =&gt; x.Name`（`>` はエスケープ不要）、`// a &lt; b` |
 | DOC002 | 上限（既定 10 行）を超えるコメントのかたまり | 連続する `//` の行、`/* */`、XML ドキュメントコメント。ファイル先頭行から始まるヘッダーは対象外 |
 | AI001 | 省略したコードの代わりに置かれたコメント | `// ... existing code ...`、`// Add your logic here`、`// TODO: implement`、`// 以下省略`、`// ここに処理を書く` |
@@ -38,8 +46,8 @@ AI や人が書いたコードに、チーム固有の約束を機械的に守�
 | AI006 | 値に付けた null 免除演算子 | `user!.Name`、`Find(id)!`（初期化子の `= null!` と `= default!` は許可） |
 | AI007 | 例外を握りつぶす catch | `catch { }`、`catch (Exception) { return null; }`、`catch { continue; }` |
 | AI008 | `Try*` メソッドの結果を無視している | `dict.TryGetValue(k, out var v);`、`int.TryParse(s, out var n);`、`_ = q.TryDequeue(out var x);` |
-| AI009 | キャンセルできない非同期メソッド | `CancellationToken` の引数が無く、中でもトークンを使っていない `async Task SaveAsync(Order o)` |
-| AI010 | トークンがあるのに渡していない | `CancellationToken` を持つメソッドの中で、`CancellationToken.None` や `default` を渡す、または省略可能なトークンを省く |
+| ASYNC002 | キャンセルできない非同期メソッド | `CancellationToken` の引数が無く、中でもトークンを使っていない `async Task SaveAsync(Order o)` |
+| ASYNC003 | トークンがあるのに渡していない | `CancellationToken` を持つメソッドの中で、`CancellationToken.None` や `default` を渡す、または省略可能なトークンを省く |
 
 DB001 は EF Core（実行される `IQueryable` の `ToList`、`First`、`Any`、`Find` など、および `SaveChanges`）、
 ADO.NET のコマンド、Dapper を認識する。ループとみなすのは `for`/`foreach`/`while`/`do` の本体と条件式、

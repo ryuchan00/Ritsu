@@ -7,6 +7,9 @@ namespace Ritsu.Analyzers;
 ///   AI   = habits of AI-written code that existing analyzers let through
 ///   DB   = database access patterns
 ///   DOC  = comments
+///   ASYNC = asynchronous code and cancellation
+///   UNITY = Unity
+///   PERF = performance
 /// </summary>
 public static class DiagnosticIds
 {
@@ -34,6 +37,12 @@ public static class DiagnosticIds
     /// <summary>A date/time format string written inline ("yyyy-MM-dd" and so on).</summary>
     public const string InlineDateFormat = "TIME008";
 
+    /// <summary>A DateTime is created or parsed without saying which DateTimeKind it is.</summary>
+    public const string DateTimeKindUnspecified = "TIME009";
+
+    /// <summary>A time zone or UTC offset is hardcoded ("Tokyo Standard Time", TimeSpan.FromHours(9), UtcNow.AddHours(9)).</summary>
+    public const string HardcodedTimeZone = "TIME010";
+
     /// <summary>A comment that stands in for omitted code ("... existing code ...", "Add your logic here").</summary>
     public const string PlaceholderComment = "AI001";
 
@@ -59,14 +68,23 @@ public static class DiagnosticIds
     /// <summary>The bool result of a Try* method (TryGetValue, TryParse, ...) is ignored.</summary>
     public const string IgnoredTryResult = "AI008";
 
+    /// <summary>Cancellation is treated as normal completion (return on IsCancellationRequested, catch OperationCanceledException).</summary>
+    public const string CancellationTreatedAsSuccess = "ASYNC001";
+
     /// <summary>An async method that cannot be cancelled: no CancellationToken parameter or token in use.</summary>
-    public const string AsyncWithoutCancellationToken = "AI009";
+    public const string AsyncWithoutCancellationToken = "ASYNC002";
 
     /// <summary>CancellationToken.None or default is passed although a token is available.</summary>
-    public const string CancellationTokenNotForwarded = "AI010";
+    public const string CancellationTokenNotForwarded = "ASYNC003";
 
     /// <summary>A database query or save inside a loop (N+1).</summary>
     public const string QueryInLoop = "DB001";
+
+    /// <summary>An argument of a [Conditional] method is built in a local beforehand, so the work stays in builds that remove the call.</summary>
+    public const string ConditionalArgumentBuiltAhead = "PERF001";
+
+    /// <summary>A UnityEngine.Object compared with null in a way that skips Unity's destroyed-object check.</summary>
+    public const string UnityObjectNullCheck = "UNITY001";
 
     /// <summary>An escaped angle bracket (&amp;lt; &amp;gt;) in a comment.</summary>
     public const string EscapedAngleBracket = "DOC001";
