@@ -53,7 +53,7 @@ the build output can fix the code by itself.
 | HC003 | Japanese display text written in code | `label.text = "ゲームオーバー"`, `$"{n}個獲得"` (log calls, attribute arguments and allowed types are skipped) |
 | UNITY003 | `async void` in a project that references UniTask | `async void Start()`, `AddListener(async () => ...)` (use `UniTask` / `UniTaskVoid` + `Forget()`) |
 | UNITY004 | A lookup that runs every frame in `Update`, `LateUpdate`, `FixedUpdate` or `OnGUI` | `GetComponent<Rigidbody>()` on this object, `GameObject.Find("Player")`, `FindObjectOfType<T>()`, `Camera.main` (look it up in `Awake`/`Start` and keep it in a field) |
-| TEST001 | A test that cannot fail | no assertion, `Assert.True(true)`, `Assert.Equal(1, 1)`, only `Assert.NotNull(result)` (Shouldly's `Should.Throw` / `NotThrow` count as assertions) |
+| TEST001 | A test that cannot fail | no assertion, `Assert.True(true)`, `Assert.Equal(1, 1)`, only `Assert.NotNull(result)` |
 | TEST002 | A test disabled without a link to the issue that tracks it | `[Fact(Skip = "flaky")]`, `[Ignore("later")]` (a reason with `#123`, `ABC-123` or a URL is accepted) |
 | TEST003 | A test that waits for a fixed time | `Thread.Sleep(500)`, `await Task.Delay(1000)` in a test |
 | STYLE001 | Members out of order: constants, then fields, then everything else | a `const` after a field, a field after a method |
