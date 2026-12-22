@@ -53,7 +53,7 @@ the build output can fix the code by itself.
 | HC003 | Japanese display text written in code | `label.text = "ゲームオーバー"`, `$"{n}個獲得"` (log calls, attribute arguments and allowed types are skipped) |
 | UNITY003 | `async void` in a project that references UniTask | `async void Start()`, `AddListener(async () => ...)` (use `UniTask` / `UniTaskVoid` + `Forget()`) |
 | UNITY004 | A lookup that runs every frame in `Update`, `LateUpdate`, `FixedUpdate` or `OnGUI` | `GetComponent<Rigidbody>()` on this object, `GameObject.Find("Player")`, `FindObjectOfType<T>()`, `Camera.main` (look it up in `Awake`/`Start` and keep it in a field) |
-| TEST001 | A test that cannot fail | no assertion, `Assert.True(true)`, `Assert.Equal(1, 1)`, only `Assert.NotNull(result)` |
+| TEST001 | A test that cannot fail | no assertion, `Assert.True(true)`, `Assert.Equal(1, 1)`, only `Assert.NotNull(result)` (Shouldly's `Should.Throw` / `NotThrow` count as assertions) |
 | TEST002 | A test disabled without a link to the issue that tracks it | `[Fact(Skip = "flaky")]`, `[Ignore("later")]` (a reason with `#123`, `ABC-123` or a URL is accepted) |
 | TEST003 | A test that waits for a fixed time | `Thread.Sleep(500)`, `await Task.Delay(1000)` in a test |
 | STYLE001 | Members out of order: constants, then fields, then everything else | a `const` after a field, a field after a method |
@@ -69,7 +69,7 @@ the build output can fix the code by itself.
 | AI003 | A stub left in place | `throw new NotImplementedException()` |
 | AI004 | `#pragma warning disable` without a reason | `#pragma warning disable CS8618` with no comment on the same line or the line above |
 | AI005 | `[SuppressMessage]` without a Justification | `[SuppressMessage("Usage", "CA2201")]`, `Justification = "<Pending>"` |
-| AI006 | The null-forgiving operator on a value | `user!.Name`, `Find(id)!` (`= null!` and `= default!` initializers are allowed) |
+| AI006 | The null-forgiving operator on a value | `user!.Name`, `Find(id)!` (`= null!`, `= default!`, and test projects, helpers and fakes included, are allowed) |
 | AI007 | A catch block that swallows the exception | `catch { }`, `catch (Exception) { return null; }`, `catch { continue; }` |
 | AI009 | A general exception type is thrown | `throw new Exception(...)`, `ApplicationException`, `SystemException` |
 | AI010 | A task thrown away with `_ =` to silence CS4014 | `_ = SendAsync();`, `_ = Task.Run(...)` |
@@ -142,7 +142,7 @@ dotnet_diagnostic.CA2016.severity = warning   # forward the CancellationToken pa
 ```xml
 <!-- For example in Directory.Build.props, to cover every project -->
 <ItemGroup>
-  <PackageReference Include="Ritsu.Analyzers" Version="0.6.0" PrivateAssets="all" />
+  <PackageReference Include="Ritsu.Analyzers" Version="0.6.1" PrivateAssets="all" />
 </ItemGroup>
 ```
 
@@ -184,7 +184,11 @@ jobs:
 
 Warnings on changed lines become annotations on the pull request, and the step fails when there are any.
 Inputs: `base` (default: the pull request's base branch), `build-command`, `prefixes`
-(default: the Ritsu prefixes; `*` for every warning) and `fail`. Outside GitHub Actions, run the script directly:
+(default: the Ritsu prefixes; `*` for every warning), `fail` (default: `true`) and `fail-on` (default: `warning`).
+Set `fail-on: error` to annotate warnings while failing the diff check only for errors.
+`fail: false` disables diagnostic failure regardless of `fail-on`. Build failures still fail the job.
+Annotations retain each diagnostic's warning/error severity.
+Outside GitHub Actions, run the script directly (add `--fail-on error` for errors only):
 
 ```bash
 dotnet build --no-incremental 2>&1 | tee build.log

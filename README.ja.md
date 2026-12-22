@@ -49,7 +49,7 @@ Ritsu は、既存の linter が見逃すこうした書き方を探し、ビル
 | HC003 | 日本語の表示用テキストをコードに書いている | `label.text = "ゲームオーバー"`、`$"{n}個獲得"`（ログの呼び出し、属性の引数、許可した型は対象外） |
 | UNITY003 | UniTask を参照するプロジェクトでの `async void` | `async void Start()`、`AddListener(async () => ...)`（`UniTask` か `UniTaskVoid` と `Forget()` を使う） |
 | UNITY004 | `Update`、`LateUpdate`、`FixedUpdate`、`OnGUI` の中で毎フレーム検索している | 自分のオブジェクトへの `GetComponent<Rigidbody>()`、`GameObject.Find("Player")`、`FindObjectOfType<T>()`、`Camera.main`（`Awake` か `Start` で取得してフィールドに持つ） |
-| TEST001 | 失敗しないテスト | Assert が無い、`Assert.True(true)`、`Assert.Equal(1, 1)`、`Assert.NotNull(result)` だけ |
+| TEST001 | 失敗しないテスト | Assert が無い、`Assert.True(true)`、`Assert.Equal(1, 1)`、`Assert.NotNull(result)` だけ（Shouldly の `Should.Throw` や `NotThrow` は Assert とみなす） |
 | TEST002 | 追跡する issue を書かずにテストを無効にしている | `[Fact(Skip = "flaky")]`、`[Ignore("later")]`（理由に `#123`、`ABC-123`、URL があればよい） |
 | TEST003 | テストが決まった時間だけ待っている | テストの中の `Thread.Sleep(500)`、`await Task.Delay(1000)` |
 | STYLE001 | メンバーの順序が「定数 → フィールド → それ以外」になっていない | フィールドの後ろの `const`、メソッドの後ろのフィールド |
@@ -65,7 +65,7 @@ Ritsu は、既存の linter が見逃すこうした書き方を探し、ビル
 | AI003 | 残された仮実装 | `throw new NotImplementedException()` |
 | AI004 | 理由の無い `#pragma warning disable` | 同じ行にも直前の行にもコメントが無い `#pragma warning disable CS8618` |
 | AI005 | Justification の無い `[SuppressMessage]` | `[SuppressMessage("Usage", "CA2201")]`、`Justification = "<Pending>"` |
-| AI006 | 値に付けた null 免除演算子 | `user!.Name`、`Find(id)!`（初期化子の `= null!` と `= default!` は許可） |
+| AI006 | 値に付けた null 免除演算子 | `user!.Name`、`Find(id)!`（`= null!`、`= default!`、テストのプロジェクト全体（ヘルパーやフェイクを含む）は除外） |
 | AI007 | 例外を握りつぶす catch | `catch { }`、`catch (Exception) { return null; }`、`catch { continue; }` |
 | AI009 | 汎用の例外を投げている | `throw new Exception(...)`、`ApplicationException`、`SystemException` |
 | AI010 | CS4014 を消すために `_ =` で Task を捨てている | `_ = SendAsync();`、`_ = Task.Run(...)` |
@@ -153,8 +153,11 @@ jobs:
 ```
 
 変更した行の警告は PR に注釈として付き、1 件でもあればステップが失敗する。
-入力は `base`（既定は PR のベースブランチ）、`build-command`、`prefixes`（既定は Ritsu の接頭辞。`*` ですべての警告）、`fail`。
-GitHub Actions 以外では、スクリプトを直接実行する。
+入力は `base`（既定は PR のベースブランチ）、`build-command`、`prefixes`（既定は Ritsu の接頭辞。`*` ですべての警告）、`fail`（既定は `true`）、`fail-on`（既定は `warning`）。
+`fail-on: error` を指定すると、warning は注釈を付けるだけにし、変更行の error だけで差分チェックを失敗させる。
+`fail: false` は `fail-on` にかかわらず診断による失敗を無効にする。ビルド自体の失敗は引き続きジョブを失敗させる。
+注釈には元の warning / error の重大度を反映する。
+GitHub Actions 以外では、スクリプトを直接実行する。error だけで失敗させる場合は `--fail-on error` を追加する。
 
 ```bash
 dotnet build --no-incremental 2>&1 | tee build.log
@@ -234,7 +237,7 @@ git push origin v0.1.0
 ```xml
 <!-- Directory.Build.props などで全プロジェクトに入れる -->
 <ItemGroup>
-  <PackageReference Include="Ritsu.Analyzers" Version="0.6.0" PrivateAssets="all" />
+  <PackageReference Include="Ritsu.Analyzers" Version="0.6.1" PrivateAssets="all" />
 </ItemGroup>
 ```
 

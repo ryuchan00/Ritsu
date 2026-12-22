@@ -20,6 +20,11 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Test diff action
+        run: python -m unittest discover -s diff-action -p "test_*.py"
       - name: Test
         run: dotnet test --configuration Release
       - name: Pack

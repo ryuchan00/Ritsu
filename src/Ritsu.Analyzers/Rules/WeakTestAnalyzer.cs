@@ -19,7 +19,7 @@ namespace Ritsu.Analyzers.Rules;
 ///   only a not-null / not-empty check      Assert.NotNull(result);  result.Should().NotBeNull();
 ///
 /// An assertion is a call whose name starts with Assert, Verify, Should, Expect or Received, or whose
-/// type name contains Assert or Verifier (xUnit, NUnit, MSTest, FluentAssertions, Shouldly, Moq,
+/// type name is Should or contains Assert or Verifier (xUnit, NUnit, MSTest, FluentAssertions, Shouldly, Moq,
 /// NSubstitute, and the Roslyn analyzer test verifiers). Helpers with other names can be added:
 ///   ritsu.test001.assertion_methods = CheckSnapshot, AssertOk
 /// </summary>
@@ -94,7 +94,8 @@ public sealed class WeakTestAnalyzer : DiagnosticAnalyzer
         }
         var typeName = target.ContainingType?.Name ?? "";
         return typeName.IndexOf("Assert", StringComparison.Ordinal) >= 0
-            || typeName.IndexOf("Verifier", StringComparison.Ordinal) >= 0;
+            || typeName.IndexOf("Verifier", StringComparison.Ordinal) >= 0
+            || typeName == "Should";
     }
 
     /// <summary>

@@ -27,4 +27,43 @@ public class NullForgivingAnalyzerTests
             public bool Diff(int a, int b) => a != b;
         }
         """);
+
+    [Fact]
+    public Task Ignores_test_attributes_but_reports_production_code() => V.VerifyAsync("""
+        #nullable enable
+        using System;
+        class FactAttribute : Attribute { }
+        class TestFixtureAttribute : Attribute { }
+        class Mixed
+        {
+            [Fact] public void Test() { var length = Get()!.Length; }
+            string? Get() => null;
+            int Production() => {|AI006:Get()!|}.Length;
+        }
+        [TestFixture]
+        class Fixture
+        {
+            string Read(string? value) => value!;
+        }
+        """);
+
+    [Fact]
+    public async Task Ignores_helpers_in_test_projects()
+    {
+        var test = new Microsoft.CodeAnalysis.CSharp.Testing.CSharpAnalyzerTest<
+            Ritsu.Analyzers.Rules.NullForgivingAnalyzer, Microsoft.CodeAnalysis.Testing.DefaultVerifier>
+        {
+            ReferenceAssemblies = Microsoft.CodeAnalysis.Testing.ReferenceAssemblies.Net.Net80,
+            TestCode = """
+                #nullable enable
+                class FakeHandler
+                {
+                    string Read(System.Text.Json.JsonElement root) => root.GetProperty("userId").GetString()!;
+                }
+                """,
+        };
+        test.TestState.AdditionalReferences.Add(
+            Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(typeof(FactAttribute).Assembly.Location));
+        await test.RunAsync();
+    }
 }

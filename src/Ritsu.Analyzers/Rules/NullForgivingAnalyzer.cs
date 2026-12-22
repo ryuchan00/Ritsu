@@ -14,6 +14,7 @@ namespace Ritsu.Analyzers.Rules;
 ///   FindUser(id)!
 ///
 /// Not reported:
+///   test projects and members with test attributes
 ///   public string Name { get; set; } = null!;   // the usual idiom for properties set by a framework
 ///   default!
 /// </summary>
@@ -29,11 +30,17 @@ public sealed class NullForgivingAnalyzer : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterSyntaxNodeAction(Analyze, SyntaxKind.SuppressNullableWarningExpression);
+        context.RegisterCompilationStartAction(start =>
+        {
+            if (TestCode.IsTestProject(start.Compilation)) return;
+            start.RegisterSyntaxNodeAction(Analyze, SyntaxKind.SuppressNullableWarningExpression);
+        });
     }
 
     private static void Analyze(SyntaxNodeAnalysisContext ctx)
     {
+        if (TestCode.HasTestAttribute(ctx.ContainingSymbol)) return;
+
         var node = (PostfixUnaryExpressionSyntax)ctx.Node;
         if (node.Operand.IsKind(SyntaxKind.NullLiteralExpression) ||
             node.Operand.IsKind(SyntaxKind.DefaultLiteralExpression) ||

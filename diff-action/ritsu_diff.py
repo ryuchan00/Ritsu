@@ -3,7 +3,7 @@
 
 Reads build output (MSBuild "file(line,col): warning ID: message" lines) and keeps the warnings
 whose line was added or changed in `git diff <base>...HEAD`. Prints them, writes GitHub Actions
-annotations when running in Actions, and exits with 1 when any are left.
+annotations when running in Actions, and exits with 1 when the failure threshold is met.
 
 Usage:
   dotnet build 2>&1 | tee build.log
@@ -64,6 +64,8 @@ def main():
     parser.add_argument("--log", required=True, help="build output to read ('-' for stdin)")
     parser.add_argument("--prefixes", default=DEFAULT_PREFIXES,
                         help=f"diagnostic ID prefixes to check, comma separated (default: {DEFAULT_PREFIXES}); '*' for all")
+    parser.add_argument("--fail-on", choices=("warning", "error"), default="warning",
+                        help="minimum severity that fails the check (default: warning)")
     parser.add_argument("--no-fail", action="store_true", help="always exit with 0")
     args = parser.parse_args()
 
@@ -85,22 +87,23 @@ def main():
         line = int(m.group("line"))
         if line not in changed.get(path, ()):
             continue
-        key = (path, line, m.group("col"), diag_id)
+        key = (path, line, m.group("col"), diag_id, m.group("level"))
         if key in seen:   # MSBuild prints each warning twice (during the build and in the summary)
             continue
         seen.add(key)
         message = re.sub(r"\s*\(https?://[^)]*\)$", "", m.group("message"))   # drop the help link
-        found.append((path, line, int(m.group("col")), diag_id, message))
+        found.append((path, line, int(m.group("col")), diag_id, message, m.group("level")))
 
     in_actions = os.environ.get("GITHUB_ACTIONS") == "true"
-    for path, line, col, diag_id, message in found:
+    for path, line, col, diag_id, message, level in found:
         print(f"{path}({line},{col}): {diag_id}: {message}")
         if in_actions:
             escaped = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
-            print(f"::warning file={path},line={line},col={col},title={diag_id}::{escaped}")
+            print(f"::{level} file={path},line={line},col={col},title={diag_id}::{escaped}")
 
-    print(f"{len(found)} warning(s) on changed lines (base: {args.base}).")
-    return 1 if found and not args.no_fail else 0
+    print(f"{len(found)} diagnostic(s) on changed lines (base: {args.base}).")
+    should_fail = any(args.fail_on == "warning" or item[5] == "error" for item in found)
+    return 1 if should_fail and not args.no_fail else 0
 
 
 if __name__ == "__main__":
