@@ -38,10 +38,12 @@ public sealed class PragmaWithoutReasonAnalyzer : DiagnosticAnalyzer
         var root = ctx.Tree.GetRoot(ctx.CancellationToken);
         var text = ctx.Tree.GetText(ctx.CancellationToken);
 
-        foreach (var trivia in root.DescendantTrivia(descendIntoTrivia: true))
+        // Most files have no directives at all; then there is nothing to walk.
+        if (!root.ContainsDirectives) return;
+
+        for (var directive = root.GetFirstDirective(); directive is not null; directive = directive.GetNextDirective())
         {
-            if (!trivia.IsKind(SyntaxKind.PragmaWarningDirectiveTrivia)) continue;
-            if (trivia.GetStructure() is not PragmaWarningDirectiveTriviaSyntax pragma) continue;
+            if (directive is not PragmaWarningDirectiveTriviaSyntax pragma) continue;
             if (!pragma.DisableOrRestoreKeyword.IsKind(SyntaxKind.DisableKeyword)) continue;
 
             if (DirectiveReason.HasReason(text, pragma, pragma.DisableOrRestoreKeyword)) continue;

@@ -33,35 +33,52 @@ public sealed class NullableDisableAnalyzer : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterSemanticModelAction(ctx =>
+        context.RegisterCompilationStartAction(start =>
         {
-            var tree = ctx.SemanticModel.SyntaxTree;
-            var root = tree.GetRoot(ctx.CancellationToken);
-            var text = tree.GetText(ctx.CancellationToken);
-            if (IsEfMigrationFile(ctx.SemanticModel, root, ctx.CancellationToken)) return;
-            foreach (var trivia in root.DescendantTrivia(descendIntoTrivia: true))
-            {
-                if (!trivia.IsKind(SyntaxKind.NullableDirectiveTrivia)) continue;
-                if (trivia.GetStructure() is not NullableDirectiveTriviaSyntax directive) continue;
-                if (!directive.SettingToken.IsKind(SyntaxKind.DisableKeyword)) continue;
+            // EF Core migrations can exist only when EF Core is referenced.
+            var efCore = start.Compilation.GetTypeByMetadataName("Microsoft.EntityFrameworkCore.Migrations.Migration") is not null;
 
-                var last = directive.TargetToken.IsKind(SyntaxKind.None) ? directive.SettingToken : directive.TargetToken;
-                if (DirectiveReason.HasReason(text, directive, last)) continue;
-                ctx.ReportDiagnostic(Diagnostic.Create(Rule, directive.GetLocation()));
-            }
+            start.RegisterSyntaxTreeAction(ctx =>
+            {
+                var root = ctx.Tree.GetRoot(ctx.CancellationToken);
+                // Most files have no directives at all; then there is nothing to walk.
+                if (!root.ContainsDirectives) return;
+
+                var text = ctx.Tree.GetText(ctx.CancellationToken);
+                bool? migration = null;   // looked up only when there is something to report
+                for (var node = root.GetFirstDirective(); node is not null; node = node.GetNextDirective())
+                {
+                    if (node is not NullableDirectiveTriviaSyntax directive) continue;
+                    if (!directive.SettingToken.IsKind(SyntaxKind.DisableKeyword)) continue;
+
+                    var last = directive.TargetToken.IsKind(SyntaxKind.None) ? directive.SettingToken : directive.TargetToken;
+                    if (DirectiveReason.HasReason(text, directive, last)) continue;
+                    migration ??= efCore && IsEfMigrationFile(root);
+                    if (migration.Value) return;
+                    ctx.ReportDiagnostic(Diagnostic.Create(Rule, directive.GetLocation()));
+                }
+            });
         });
     }
 
-    private static bool IsEfMigrationFile(SemanticModel model, SyntaxNode root, System.Threading.CancellationToken ct)
+    /// <summary>
+    /// A class deriving from Migration or ModelSnapshot, the base classes of the files the EF tools generate.
+    /// Checked by name, without a semantic model, so that files without the directive cost nothing.
+    /// </summary>
+    private static bool IsEfMigrationFile(SyntaxNode root)
     {
         foreach (var declaration in root.DescendantNodes().OfType<ClassDeclarationSyntax>())
         {
             if (declaration.BaseList is null) continue;
-            for (var type = model.GetDeclaredSymbol(declaration, ct)?.BaseType; type is not null; type = type.BaseType)
+            foreach (var baseType in declaration.BaseList.Types)
             {
-                var name = type.ToDisplayString();
-                if (name is "Microsoft.EntityFrameworkCore.Migrations.Migration"
-                    or "Microsoft.EntityFrameworkCore.Infrastructure.ModelSnapshot") return true;
+                var name = baseType.Type switch
+                {
+                    QualifiedNameSyntax q => q.Right.Identifier.ValueText,
+                    IdentifierNameSyntax i => i.Identifier.ValueText,
+                    _ => "",
+                };
+                if (name is "Migration" or "ModelSnapshot") return true;
             }
         }
         return false;

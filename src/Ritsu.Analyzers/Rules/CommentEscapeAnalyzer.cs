@@ -36,21 +36,20 @@ public sealed class CommentEscapeAnalyzer : DiagnosticAnalyzer
 
     private static void AnalyzeTree(SyntaxTreeAnalysisContext ctx)
     {
-        var root = ctx.Tree.GetRoot(ctx.CancellationToken);
-        foreach (var trivia in root.DescendantTrivia())
+        // Search the file text for the entities, then check that each hit is inside a comment,
+        // instead of walking every comment in the file.
+        var text = ctx.Tree.GetText(ctx.CancellationToken).ToString();
+        SyntaxNode? root = null;
+        foreach (var entity in Entities)
         {
-            if (!IsComment(trivia)) continue;
-
-            var text = trivia.ToFullString();
-            foreach (var entity in Entities)
+            for (var i = text.IndexOf(entity, System.StringComparison.Ordinal);
+                 i >= 0;
+                 i = text.IndexOf(entity, i + entity.Length, System.StringComparison.Ordinal))
             {
-                for (var i = text.IndexOf(entity, System.StringComparison.Ordinal);
-                     i >= 0;
-                     i = text.IndexOf(entity, i + entity.Length, System.StringComparison.Ordinal))
-                {
-                    var span = new TextSpan(trivia.FullSpan.Start + i, entity.Length);
-                    ctx.ReportDiagnostic(Diagnostic.Create(Rule, Location.Create(ctx.Tree, span), entity));
-                }
+                root ??= ctx.Tree.GetRoot(ctx.CancellationToken);
+                if (!IsComment(root.FindTrivia(i))) continue;
+                var span = new TextSpan(i, entity.Length);
+                ctx.ReportDiagnostic(Diagnostic.Create(Rule, Location.Create(ctx.Tree, span), entity));
             }
         }
     }
