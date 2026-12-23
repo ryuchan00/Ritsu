@@ -160,40 +160,76 @@ dotnet_diagnostic.TIME001.severity = none
 dotnet_diagnostic.TIME003.severity = none
 ```
 
-## Checking only changed lines in CI
+## Using it in CI
 
-To introduce Ritsu into an existing code base without fixing every old warning first, fail pull
-requests only for warnings on the lines they change. The analyzers themselves cannot see Git, so
-`diff-action/` filters the build output by `git diff <base>...HEAD`:
+Adding Ritsu to existing code produces many warnings at first. In CI it can be adopted in two stages.
+
+### Stage 1: check only the lines a pull request changed
+
+Fail a pull request only for warnings on the lines it changed, without fixing every old warning first.
+The analyzers cannot see Git, so `diff-action/` filters the build output with `git diff <base>...HEAD`.
 
 ```yaml
 # .github/workflows/ritsu.yml
+name: Ritsu
 on: pull_request
+
 jobs:
   ritsu:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0            # the base branch is needed for git diff
+          fetch-depth: 0            # git diff needs the base branch
       - uses: actions/setup-dotnet@v4
-      - uses: ryuchan00/Ritsu/diff-action@v0.3.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: ryuchan00/Ritsu/diff-action@v0.6.2
         with:
           build-command: dotnet build MyApp.sln --no-incremental
 ```
 
 Warnings on changed lines become annotations on the pull request, and the step fails when there are any.
-Inputs: `base` (default: the pull request's base branch), `build-command`, `prefixes`
-(default: the Ritsu prefixes; `*` for every warning), `fail` (default: `true`) and `fail-on` (default: `warning`).
-Set `fail-on: error` to annotate warnings while failing the diff check only for errors.
-`fail: false` disables diagnostic failure regardless of `fail-on`. Build failures still fail the job.
-Annotations retain each diagnostic's warning/error severity.
-Outside GitHub Actions, run the script directly (add `--fail-on error` for errors only):
+
+To start without failing, set `fail-on: error`. Warnings are then only annotated, and only the rules
+set to error in `.editorconfig` stop the pull request.
+
+```yaml
+      - uses: ryuchan00/Ritsu/diff-action@v0.6.2
+        with:
+          build-command: dotnet build MyApp.sln --no-incremental
+          fail-on: error
+```
+
+Inputs:
+
+| Input | Default | Meaning |
+|---|---|---|
+| `base` | the pull request's base branch | what to compare with |
+| `build-command` | `dotnet build --no-incremental` | command that builds the code with the analyzers |
+| `prefixes` | all Ritsu prefixes | diagnostic ID prefixes to check, comma separated; `*` for every warning |
+| `fail-on` | `warning` | minimum severity that fails the step (`warning` or `error`). Every match is annotated, keeping its warning/error severity |
+| `fail` | `true` | `false` never fails on diagnostics. A failing build still fails the job |
+
+Outside GitHub Actions, run the script directly (add `--fail-on error` to fail on errors only):
 
 ```bash
 dotnet build --no-incremental 2>&1 | tee build.log
 python3 diff-action/ritsu_diff.py --base origin/main --log build.log
 ```
+
+### Stage 2: fail the whole build for rules already cleaned up
+
+Once the existing warnings of a rule are fixed, fail the whole build for it, changed lines or not.
+Listing IDs after `-warnaserror` turns only those rules into errors.
+
+```yaml
+      - name: Build
+        run: dotnet build MyApp.sln --no-incremental -warnaserror:AI007,AI010,TEST002
+```
+
+Both stages can run in the same workflow: stage 2 for the rules the whole code base already follows,
+stage 1 for new code under the rules that still have old warnings.
 
 ## Using it in Unity
 

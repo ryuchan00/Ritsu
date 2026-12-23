@@ -131,14 +131,21 @@ dotnet_diagnostic.CA1031.severity = warning   # 汎用の例外を catch しな�
 dotnet_diagnostic.CA2016.severity = warning   # CancellationToken を転送する
 ```
 
-## CI で変更した行だけを判定する
+## CI で使う
 
-既存のコードに Ritsu を入れるとき、古い警告をすべて直さなくても、PR で変更した行の警告だけで失敗させられる。
+既存のコードに Ritsu を入れると、最初に大量の警告が出る。
+CI では、次の 2 段階で導入できる。
+
+### 段階 1: PR で変更した行だけを判定する
+
+古い警告をすべて直さなくても、PR で変更した行の警告だけで失敗させられる。
 アナライザー自体は Git を見られないので、`diff-action/` がビルド出力を `git diff <base>...HEAD` で絞り込む。
 
 ```yaml
 # .github/workflows/ritsu.yml
+name: Ritsu
 on: pull_request
+
 jobs:
   ritsu:
     runs-on: ubuntu-latest
@@ -147,22 +154,54 @@ jobs:
         with:
           fetch-depth: 0            # git diff にベースブランチが必要
       - uses: actions/setup-dotnet@v4
-      - uses: ryuchan00/Ritsu/diff-action@v0.3.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: ryuchan00/Ritsu/diff-action@v0.6.2
         with:
           build-command: dotnet build MyApp.sln --no-incremental
 ```
 
 変更した行の警告は PR に注釈として付き、1 件でもあればステップが失敗する。
-入力は `base`（既定は PR のベースブランチ）、`build-command`、`prefixes`（既定は Ritsu の接頭辞。`*` ですべての警告）、`fail`（既定は `true`）、`fail-on`（既定は `warning`）。
-`fail-on: error` を指定すると、warning は注釈を付けるだけにし、変更行の error だけで差分チェックを失敗させる。
-`fail: false` は `fail-on` にかかわらず診断による失敗を無効にする。ビルド自体の失敗は引き続きジョブを失敗させる。
-注釈には元の warning / error の重大度を反映する。
+
+最初から失敗させたくなければ、`fail-on: error` を指定する。
+warning は注釈を付けるだけになり、`.editorconfig` で error にしたルールだけが PR を止める。
+
+```yaml
+      - uses: ryuchan00/Ritsu/diff-action@v0.6.2
+        with:
+          build-command: dotnet build MyApp.sln --no-incremental
+          fail-on: error
+```
+
+入力は次のとおり。
+
+| 入力 | 既定値 | 意味 |
+|---|---|---|
+| `base` | PR のベースブランチ | 比較の基準 |
+| `build-command` | `dotnet build --no-incremental` | アナライザー付きでビルドするコマンド |
+| `prefixes` | Ritsu の接頭辞すべて | 判定する ID の接頭辞（カンマ区切り）。`*` ですべての警告 |
+| `fail-on` | `warning` | 失敗させる最低の重大度（`warning` か `error`）。注釈は重大度にかかわらず付き、元の warning / error の区別を保つ |
+| `fail` | `true` | `false` にすると、診断では失敗させない。ビルド自体の失敗は引き続きジョブを失敗させる |
+
 GitHub Actions 以外では、スクリプトを直接実行する。error だけで失敗させる場合は `--fail-on error` を追加する。
 
 ```bash
 dotnet build --no-incremental 2>&1 | tee build.log
 python3 diff-action/ritsu_diff.py --base origin/main --log build.log
 ```
+
+### 段階 2: 直し終えたルールを全体で失敗させる
+
+既存の警告を直し終えたルールは、差分に関係なくビルド全体で失敗させる。
+`dotnet build` の `-warnaserror` に ID を並べると、指定したルールだけがエラーになる。
+
+```yaml
+      - name: Build
+        run: dotnet build MyApp.sln --no-incremental -warnaserror:AI007,AI010,TEST002
+```
+
+段階 1 と段階 2 は、1 つのワークフローの中で併用できる。
+全体で守れているルールは段階 2 で止め、まだ既存の警告が残るルールは段階 1 で新しいコードだけを止める。
 
 ## Unity で使う
 
