@@ -9,7 +9,7 @@
 
     <!-- NuGet package metadata -->
     <PackageId>Ritsu.Analyzers</PackageId>
-    <Version>0.6.1</Version>
+    <Version>0.6.2</Version>
     <Authors>ryuchan00</Authors>
     <RepositoryUrl>https://github.com/ryuchan00/Ritsu</RepositoryUrl>
     <PackageProjectUrl>https://github.com/ryuchan00/Ritsu</PackageProjectUrl>
