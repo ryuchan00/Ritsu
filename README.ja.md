@@ -8,7 +8,23 @@ AI が書くコードはコンパイルが通り、レビューも通りやす�
 失敗しないテスト、プロジェクト独自のラッパーや規約の無視が起きる。
 Ritsu は、既存の linter が見逃すこうした書き方を探し、ビルドの警告として出す。
 
-ルール群は次のとおり。
+## まず試す
+
+新しいコンソールプロジェクトで [Ritsu.Analyzers](https://www.nuget.org/packages/Ritsu.Analyzers/) を試せます。
+
+```sh
+dotnet new console -n TryRitsu
+cd TryRitsu
+dotnet add package Ritsu.Analyzers --version 0.6.2
+```
+
+作成した `Program.cs` の中身を次の1行に置き換えて `dotnet build` を実行します。ビルドは成功し、仮実装を示す **AI003** が出ます。既存プロジェクトでは [PR で変更した行だけを検査](#ci-で使う) できます。
+
+```csharp
+throw new System.NotImplementedException();
+```
+
+## ルール群
 
 - **TIME**: 時刻のハードコード、マスタデータで持つべき時刻、システム時計を直接読むコードやテスト
 - **DB**: データベースアクセスのパターン（ループの中のクエリ、いわゆる N+1）
