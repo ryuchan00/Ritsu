@@ -1,0 +1,18 @@
+{
+  "required": {
+    "Dapper/DataTableHandler.cs:9:13:AI003": "Parse throws NotImplementedException.",
+    "Sprache/Result.cs:8:63:DOC001": "Escaped opening angle bracket in a cref.",
+    "Sprache/Result.cs:8:68:DOC001": "Escaped closing angle bracket in a cref."
+  },
+  "quiet": {
+    "Dapper/SqlMapper.cs:1157:LINQ001": "SingleOrDefault is outside the First/Single rule.",
+    "Sprache/Result.cs:21:AI003": "Success returns a constructed result.",
+    "Sprache/Option.cs:9:DOC001": "Generic interface syntax is not a comment."
+  },
+  "noise": {
+    "Dapper/SqlMapper.cs:1156:31:LINQ001": "ThrowMultipleRows deliberately requests the runtime's exception.",
+    "Dapper/SqlMapper.cs:1166:30:LINQ001": "ThrowZeroRows deliberately calls First on an empty array.",
+    "Dapper/SqlMapper.cs:1167:31:LINQ001": "ThrowZeroRows deliberately calls Single on an empty array.",
+    "Dapper/SqlMapper.Async.cs:1029:25:AI007": "Cancellation failure during cleanup must not hide the original exception."
+  }
+}

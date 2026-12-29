@@ -485,3 +485,6 @@ $RECYCLE.BIN/
 
 # local NuGet output
 nupkg/
+
+# Generated benchmark reports
+/quality-results/

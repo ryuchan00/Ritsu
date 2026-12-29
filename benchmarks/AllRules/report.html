@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ritsu | 解析コスト</title>
+<style>
+body{color-scheme:light dark;background:Canvas;color:CanvasText;font:15px/1.6 system-ui;margin:4vw auto;padding:0 4vw;max-width:1080px;font-variant-numeric:tabular-nums}
+h1{font-size:clamp(21px,4vw,34px);margin:0}
+header{padding:20px;background:color-mix(in srgb,teal 10%,Canvas);border-radius:12px;margin:20px 0}
+strong{font-size:1.4em;display:block}
+small,p{opacity:.8}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0}
+button,input{font:inherit;padding:6px 12px;border:1px solid GrayText;border-radius:7px;background:Canvas;color:CanvasText}
+button{cursor:pointer}
+button[aria-pressed=true]{background:CanvasText;color:Canvas}
+input{margin-left:auto;min-width:0}
+.row{display:grid;grid-template-columns:35% 1fr 95px 85px 55px;gap:10px;align-items:center;text-align:right;padding:10px 0;border-bottom:1px solid color-mix(in srgb,CanvasText 15%,transparent)}
+.row div:first-child{text-align:left;overflow-wrap:anywhere}
+small{display:block}
+.track{background:color-mix(in srgb,CanvasText 7%,transparent);border-radius:3px}
+i{display:block;height:14px;background:light-dark(#087e77,#51cabe);border-radius:3px}
+.time i{background:light-dark(#5855bf,#ada8ff)}
+@media(max-width:700px){.row{grid-template-columns:1fr 80px 70px 36px;font-size:13px}.row div:first-child{grid-column:1/-1}input{margin:0}}
+</style>
+<h1>Ritsu 解析コスト</h1>
+<div id="meta"></div>
+<header>全ルール同時実行<strong id="total"></strong></header>
+<h2>アナライザー別の単独実行</h2>
+<p>各行に Roslyn の共通処理を含みます。各行の合計と同時実行の値は比較できません。診断が 0 件でも解析処理は発生します。</p>
+<nav><button id="memory">割り当て量順</button><button id="time">実行時間順</button><input type="search" id="query" placeholder="ID・クラス名で検索" aria-label="ID・クラス名で検索"></nav>
+<div class="row"><div>順位 / ルール ID</div><span id="axis"></span><span>割り当て</span><span>時間</span><span>診断</span></div>
+<div id="chart"></div>
+<p>Release · ウォームアップ 3 回後の 11 回の中央値。解析済みの同じ Compilation を再利用し、毎回新しいドライバーで測定。割り当て量はプロセス全体で解析中に確保した累積バイト数です。ピークメモリや GC 後の生存量は測定していません。</p>
+<script>
+const data = /*DATA*/;
+const el = id => document.getElementById(id);
+const mib = n => (n / 1048576).toFixed(2) + ' MiB';
+const ms = n => n.toFixed(2) + ' ms';
+const ids = new Set(data.rows.flatMap(r => r.Ids.split(' / ')));
+el('meta').textContent = 'Ritsu.Analyzers · ' + data.files + ' ファイル · ' + ids.size + ' ルール / ' + data.rows.length + ' アナライザー · .NET ' + data.sdk;
+el('total').textContent = [mib(data.all.Bytes),ms(data.all.Ms),data.all.Count + ' 件'].join('　');
+let metric = 'Bytes';
+function render(){
+  const memory = metric === 'Bytes';
+  el('memory').setAttribute('aria-pressed',memory);
+  el('time').setAttribute('aria-pressed',!memory);
+  el('chart').className = memory ? '' : 'time';
+  const rows = [...data.rows].sort((a,b)=>b[metric]-a[metric]);
+  const max = rows[0][metric] || 1;
+  el('axis').textContent = '0 — ' + (memory ? mib : ms)(max);
+  const q = el('query').value.trim().toLowerCase();
+  el('chart').innerHTML = rows.map((r,i)=>{
+    if (!(r.Ids+' '+r.Name).toLowerCase().includes(q)) return '';
+    return '<div class="row"><div><b>'+(i+1)+'　'+r.Ids+'</b><small>'+r.Name+'</small></div>'+
+      '<div class="track"><i style="width:'+100*r[metric]/max+'%"></i></div>'+
+      '<span title="'+r.Bytes+' B">'+mib(r.Bytes)+'</span><span>'+ms(r.Ms)+'</span><span>'+r.Count+'</span></div>';
+  }).join('') || '該当するアナライザーはありません';
+}
+el('memory').onclick = ()=>{metric='Bytes';render()};
+el('time').onclick = ()=>{metric='Ms';render()};
+el('query').oninput = render;
+render();
+</script>
+</html>
