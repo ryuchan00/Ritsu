@@ -10,7 +10,23 @@ AI-written code compiles and often passes review, yet it hardcodes values, leave
 exceptions, writes tests that cannot fail, and ignores the project's own wrappers and conventions.
 Ritsu looks for these patterns, which existing analyzers let through, and reports them in the build.
 
-Rule sets:
+## Try Ritsu
+
+Create a disposable console project and install [Ritsu.Analyzers](https://www.nuget.org/packages/Ritsu.Analyzers/).
+
+```sh
+dotnet new console -n TryRitsu
+cd TryRitsu
+dotnet add package Ritsu.Analyzers --version 0.6.2
+```
+
+Replace the contents of the new `Program.cs` with this line, then run `dotnet build`. The build succeeds with **AI003**, flagging the unfinished implementation. On an existing project, start by [checking only changed lines](#using-it-in-ci).
+
+```csharp
+throw new System.NotImplementedException();
+```
+
+## Rule sets
 
 - **TIME**: hardcoded times, times that belong in master data, and code or tests that read the system clock.
 - **DB**: database access patterns, such as queries inside loops (N+1).
