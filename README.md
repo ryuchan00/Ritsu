@@ -288,6 +288,10 @@ samples/SampleApp/             a small app that shows the warnings in a real bui
 
 ## Development
 
+See [benchmark and OSS quality checks](benchmarks/README.md) for the CI comparison and downloadable reports.
+
+Run `DOTNET_TieredCompilation=0 dotnet run -c Release --project benchmarks/AllRules` from the repository root. Open `ritsu.html` to rank analyzers by allocated bytes or elapsed time. Raw medians are in `ritsu.csv`. Each analyzer runs alone against Ritsu source files, including shared Roslyn costs. The ALL row measures all analyzers together.
+
 ```bash
 dotnet test                         # run the rule tests
 dotnet build samples/SampleApp      # see the warnings in a real build

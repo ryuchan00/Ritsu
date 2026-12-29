@@ -257,6 +257,10 @@ samples/SampleApp/           警告が出ることを目で確認するための
 
 ## 開発
 
+CI での性能比較、実在 OSS の診断差分、成果物の読み方は [ベンチマークと品質評価](benchmarks/README.md) にまとめています。
+
+リポジトリのルートで `DOTNET_TieredCompilation=0 dotnet run -c Release --project benchmarks/AllRules` を実行し、`ritsu.html` を開くと、割り当て量と実行時間の順位を切り替えられます。中央値は `ritsu.csv` にも出力します。Ritsu 自身のソースを対象に各アナライザーを単独で測るため、各行に Roslyn の共通処理が含まれます。ALL 行は全アナライザーを同時に実行した実測値です。
+
 ```bash
 dotnet test                         # ルールのテスト
 dotnet build samples/SampleApp      # サンプルで実際の警告を確認

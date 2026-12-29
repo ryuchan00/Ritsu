@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 21 * * 6"  # Sunday 06:17 JST, before the daily review
 
 permissions:
   contents: read
@@ -29,3 +32,25 @@ jobs:
         run: dotnet test --configuration Release
       - name: Pack
         run: dotnet pack src/Ritsu.Analyzers --configuration Release --output artifacts
+
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Test the comparison logic
+        run: python3 -m unittest discover -s benchmarks/quality
+      - name: Benchmark and compare diagnostics on pinned OSS sources
+        run: bash benchmarks/quality/run.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ritsu-quality
+          path: quality-results/
+          retention-days: 30
