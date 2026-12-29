@@ -1,0 +1,38 @@
+name: Merge Dependabot after CI
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      # Never check out or execute code from the PR with this token.
+      - name: Merge only the tested Dependabot commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          number=$(gh api --method GET "repos/$REPO/pulls" -f state=open -f base=main \
+            -f head="${REPO%/*}:$BRANCH" | jq -r --arg sha "$SHA" --arg repo "$REPO" '
+              .[] | select(.user.login == "dependabot[bot]" and .draft == false
+                and .head.sha == $sha and .head.repo.full_name == $repo) | .number')
+          if [[ ! "$number" =~ ^[0-9]+$ ]]; then
+            echo "No unique open Dependabot PR matches this CI run."
+            exit 0
+          fi
+          gh api --method PUT "repos/$REPO/pulls/$number/merge" -f sha="$SHA" -f merge_method=squash
