@@ -70,6 +70,7 @@ def main():
     args = parser.parse_args()
 
     root = git("rev-parse", "--show-toplevel").strip()
+    resolved_root = os.path.realpath(root)
     changed = changed_lines(args.base)
     prefixes = None if args.prefixes == "*" else tuple(p.strip() for p in args.prefixes.split(",") if p.strip())
 
@@ -83,7 +84,11 @@ def main():
         diag_id = m.group("id")
         if prefixes is not None and not re.match(r"^(%s)\d+$" % "|".join(map(re.escape, prefixes)), diag_id):
             continue
-        path = relative(m.group("file").strip(), root)
+        source = m.group("file").strip()
+        path = relative(source, root)
+        # Git may expand a symlinked checkout or a Windows short temp path.
+        if path not in changed and os.path.isabs(source):
+            path = relative(os.path.realpath(source), resolved_root)
         line = int(m.group("line"))
         if line not in changed.get(path, ()):
             continue

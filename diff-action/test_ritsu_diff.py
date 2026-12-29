@@ -13,7 +13,7 @@ class DiffTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.git("init")
         self.git("config", "user.name", "Test")
         self.git("config", "user.email", "test@example.com")
@@ -38,6 +38,16 @@ class DiffTests(unittest.TestCase):
 
     def diagnostic(self, level="warning", line=2, rule="AI006"):
         return f"{self.source}({line},3): {level} {rule}: example [Project.csproj]\n"
+
+    def test_aliased_checkout_path(self):
+        alias = self.root / "checkout"
+        try:
+            alias.symlink_to(self.root, target_is_directory=True)
+        except OSError as exc:
+            self.skipTest(str(exc))
+        self.source = alias / "Example.cs"
+        result = self.run_check(self.diagnostic())
+        self.assertIn("::warning file=Example.cs", result.stdout)
 
     def test_default_fails_for_warning_and_error(self):
         for level in ("warning", "error"):
