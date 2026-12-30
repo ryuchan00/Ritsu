@@ -143,4 +143,7 @@
   <data name="TEST003Title" xml:space="preserve"><value>Test waits for a fixed time</value></data>
   <data name="TEST003Message" xml:space="preserve"><value>{0} waits for a fixed time in a test. Wait for the condition itself (TaskCompletionSource, a signal, polling with a timeout), or control time with TimeProvider and FakeTimeProvider.</value></data>
   <data name="TEST003Description" xml:space="preserve"><value>A sleep long enough on one machine is too short on a busy CI machine, and makes every run slower.</value></data>
+  <data name="PERF002Title" xml:space="preserve"><value>Unnecessary character array in foreach</value></data>
+  <data name="PERF002Message" xml:space="preserve"><value>Iterate over the string directly to avoid copying it into a character array.</value></data>
+  <data name="PERF002Description" xml:space="preserve"><value>A string already supports iteration over its characters.</value></data>
 </root>

@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -25,6 +27,20 @@ namespace Ritsu.Analyzers.Rules;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ConditionalArgumentAnalyzer : DiagnosticAnalyzer
 {
+    private sealed class ScopeIndex
+    {
+        public readonly ILookup<string, IdentifierNameSyntax> References;
+
+        public ScopeIndex(SyntaxNode scope, CancellationToken token)
+        {
+            References = scope.DescendantNodes().OfType<IdentifierNameSyntax>().ToLookup(id =>
+            {
+                token.ThrowIfCancellationRequested();
+                return id.Identifier.ValueText;
+            });
+        }
+    }
+
     public static readonly DiagnosticDescriptor Rule =
         Resources.Descriptor(DiagnosticIds.ConditionalArgumentBuiltAhead, Categories.Performance, DiagnosticSeverity.Warning);
 
@@ -39,11 +55,14 @@ public sealed class ConditionalArgumentAnalyzer : DiagnosticAnalyzer
         {
             var conditional = start.Compilation.GetTypeByMetadataName("System.Diagnostics.ConditionalAttribute");
             if (conditional is null) return;
-            start.RegisterOperationAction(ctx => Analyze(ctx, conditional), OperationKind.Invocation);
+            // Keep syntax only, and let the index expire with its block.
+            var indexes = new ConditionalWeakTable<SyntaxNode, ScopeIndex>();
+            start.RegisterOperationAction(ctx => Analyze(ctx, conditional, indexes), OperationKind.Invocation);
         });
     }
 
-    private static void Analyze(OperationAnalysisContext ctx, INamedTypeSymbol conditional)
+    private static void Analyze(OperationAnalysisContext ctx, INamedTypeSymbol conditional,
+        ConditionalWeakTable<SyntaxNode, ScopeIndex> indexes)
     {
         var op = (IInvocationOperation)ctx.Operation;
         var symbol = ConditionalSymbol(op.TargetMethod, conditional);
@@ -52,7 +71,7 @@ public sealed class ConditionalArgumentAnalyzer : DiagnosticAnalyzer
         foreach (var arg in op.Arguments)
         {
             if (arg.Value.WalkDownConversion() is not ILocalReferenceOperation local) continue;
-            if (!IsBuiltAhead(local.Local, op, ctx.CancellationToken)) continue;
+            if (!IsBuiltAhead(local.Local, op, indexes, ctx.CancellationToken)) continue;
 
             ctx.ReportDiagnostic(Diagnostic.Create(
                 Rule, arg.Syntax.GetLocation(), local.Local.Name, op.TargetMethod.Name, symbol));
@@ -73,7 +92,8 @@ public sealed class ConditionalArgumentAnalyzer : DiagnosticAnalyzer
         return null;
     }
 
-    private static bool IsBuiltAhead(ILocalSymbol local, IInvocationOperation call, System.Threading.CancellationToken cancellationToken)
+    private static bool IsBuiltAhead(ILocalSymbol local, IInvocationOperation call,
+        ConditionalWeakTable<SyntaxNode, ScopeIndex> indexes, CancellationToken cancellationToken)
     {
         if (local.DeclaringSyntaxReferences.Length != 1) return false;
         if (local.DeclaringSyntaxReferences[0].GetSyntax(cancellationToken) is not VariableDeclaratorSyntax declarator) return false;
@@ -101,10 +121,15 @@ public sealed class ConditionalArgumentAnalyzer : DiagnosticAnalyzer
             ?? declarator.FirstAncestorOrSelf<CompilationUnitSyntax>();
         if (scope is null) return false;
 
-        var uses = scope.DescendantNodes()
-            .OfType<IdentifierNameSyntax>()
-            .Count(id => id.Identifier.ValueText == local.Name &&
-                         SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(id, cancellationToken).Symbol, local));
-        return uses == 1;
+        var index = indexes.GetValue(scope, node => new ScopeIndex(node, cancellationToken));
+        var found = false;
+        foreach (var id in index.References[local.Name])
+        {
+            var symbol = model.GetSymbolInfo(id, cancellationToken).Symbol;
+            if (!SymbolEqualityComparer.Default.Equals(symbol, local)) continue;
+            if (found) return false;
+            found = true;
+        }
+        return found;
     }
 }
