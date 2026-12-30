@@ -15,8 +15,6 @@ public class WeakTestAnalyzerTests
             public static void NotEmpty(string value) { }
             public static void Fail(string message) { }
             public static T Throws<T>(Action action) where T : Exception => null;
-            public static System.Threading.Tasks.Task<T> ThrowsAsync<T>(Func<System.Threading.Tasks.Task> action)
-                where T : Exception => null;
         }
         public class Mock { public void Verify() { } }
         public static class Verifier { public static void VerifyAsync(string source) { } }
@@ -66,42 +64,28 @@ public class WeakTestAnalyzerTests
             static void CheckSnapshot(int value) { }
         }
         """, editorConfig: "ritsu.test001.assertion_methods = CheckSnapshot");
+
     [Fact]
-    public Task Accepts_xUnit_exception_assertions() => V.VerifyAsync(Stubs + """
+    public Task Accepts_exception_assertions_of_the_real_xUnit_and_Shouldly() => V.VerifyAsync("""
+        using System;
+        using System.Threading.Tasks;
+        using Shouldly;
+        using Xunit;
 
         public class ExceptionTests
         {
-            [Fact] public void Throws() => Assert.Throws<Exception>(() => throw new Exception());
-            [Fact] public async System.Threading.Tasks.Task ThrowsAsync() =>
-                await Assert.ThrowsAsync<Exception>(() => System.Threading.Tasks.Task.FromException(new Exception()));
-        }
-        """);
+            static void Run() { }
+            static Task RunAsync() => Task.CompletedTask;
 
-    [Fact]
-    public Task Accepts_Shouldly_exception_assertions() => V.VerifyAsync(Stubs + """
-
-        namespace Shouldly
-        {
-            public static class Should
-            {
-                public static void Throw<T>(Action action) where T : Exception { }
-                public static System.Threading.Tasks.Task ThrowAsync<T>(Func<System.Threading.Tasks.Task> action)
-                    where T : Exception => System.Threading.Tasks.Task.CompletedTask;
-                public static void NotThrow(Action action) { }
-                public static System.Threading.Tasks.Task NotThrowAsync(Func<System.Threading.Tasks.Task> action)
-                    => System.Threading.Tasks.Task.CompletedTask;
-            }
+            [Fact] public void XunitThrows() => Assert.Throws<InvalidOperationException>(() => Run());
+            [Fact] public async Task XunitThrowsAsync() => await Assert.ThrowsAsync<InvalidOperationException>(RunAsync);
+            [Fact] public void ShouldlyThrows() => Should.Throw<InvalidOperationException>(() => Run());
+            [Fact] public async Task ShouldlyThrowsAsync() => await Should.ThrowAsync<InvalidOperationException>(RunAsync);
+            [Fact] public void ShouldlyNotThrow() => Should.NotThrow(() => Run());
+            [Fact] public async Task ShouldlyNotThrowAsync() => await Should.NotThrowAsync(RunAsync);
+            [Fact] public void {|TEST001:NoAssertion|}() => Run();
         }
-        public class ExceptionTests
-        {
-            [Fact] public void Throws() => Shouldly.Should.Throw<Exception>(() => throw new Exception());
-            [Fact] public async System.Threading.Tasks.Task ThrowsAsync() =>
-                await Shouldly.Should.ThrowAsync<Exception>(() => System.Threading.Tasks.Task.FromException(new Exception()));
-            [Fact] public void DoesNotThrow() => Shouldly.Should.NotThrow(() => new Calc().Add(1, 2));
-            [Fact] public async System.Threading.Tasks.Task DoesNotThrowAsync() =>
-                await Shouldly.Should.NotThrowAsync(() => System.Threading.Tasks.Task.CompletedTask);
-        }
-        """);
+        """, references: [typeof(FactAttribute).Assembly, typeof(Assert).Assembly, typeof(Shouldly.Should).Assembly]);
 
     [Fact]
     public Task Does_not_treat_similarly_named_business_types_as_assertions() => V.VerifyAsync(Stubs + """

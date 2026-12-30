@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.CodeAnalysis.CSharp.Testing;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Testing;
@@ -17,7 +18,9 @@ public static class Verifier<TAnalyzer>
     /// diagnostics can be suppressed. Rules that look at the pragma itself (AI004) must turn this off.
     /// </param>
     /// <param name="editorConfig">Lines to put under [*] in an .editorconfig, for rules with options.</param>
-    public static Task VerifyAsync(string source, bool skipSuppressionCheck = false, string? editorConfig = null)
+    /// <param name="references">Libraries the source uses, for testing against real types instead of stubs.</param>
+    public static Task VerifyAsync(
+        string source, bool skipSuppressionCheck = false, string? editorConfig = null, Assembly[]? references = null)
     {
         var test = new CSharpAnalyzerTest<TAnalyzer, DefaultVerifier>
         {
@@ -25,6 +28,10 @@ public static class Verifier<TAnalyzer>
             // .NET 8 reference assemblies, for TimeOnly and DateOnly
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
         };
+        foreach (var reference in references ?? [])
+        {
+            test.TestState.AdditionalReferences.Add(reference);
+        }
         if (editorConfig is not null)
         {
             test.TestState.AnalyzerConfigFiles.Add(("/.editorconfig", $"root = true\n\n[*]\n{editorConfig}\n"));
