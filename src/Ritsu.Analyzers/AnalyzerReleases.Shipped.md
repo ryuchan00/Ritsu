@@ -86,3 +86,11 @@ AI010 | Reliability | Warning | DiscardedTaskAnalyzer
 AI011 | Reliability | Warning | NullableDisableAnalyzer
 TEST002 | Reliability | Warning | DisabledTestAnalyzer
 TEST003 | Reliability | Warning | SleepInTestAnalyzer
+
+## Release 0.8.0
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+PERF002 | Performance | Warning | ForEachCharArrayAnalyzer

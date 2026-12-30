@@ -15,7 +15,7 @@ Ritsu は、既存の linter が見逃すこうした書き方を探し、ビル
 ```sh
 dotnet new console -n TryRitsu
 cd TryRitsu
-dotnet add package Ritsu.Analyzers --version 0.7.0
+dotnet add package Ritsu.Analyzers --version 0.8.0
 ```
 
 作成した `Program.cs` の中身を次の1行に置き換えて `dotnet build` を実行します。ビルドは成功し、仮実装を示す **AI003** が出ます。既存プロジェクトでは [PR で変更した行だけを検査](#ci-で使う) できます。
@@ -173,7 +173,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - uses: ryuchan00/Ritsu/diff-action@v0.7.0
+      - uses: ryuchan00/Ritsu/diff-action@v0.8.0
         with:
           build-command: dotnet build MyApp.sln --no-incremental
 ```
@@ -186,7 +186,7 @@ error にしたルールはビルド自体も失敗させるので、変更し�
 error にするのは、既存の違反を直し終えてからにする。
 
 ```yaml
-      - uses: ryuchan00/Ritsu/diff-action@v0.7.0
+      - uses: ryuchan00/Ritsu/diff-action@v0.8.0
         with:
           build-command: dotnet build MyApp.sln --no-incremental
           fail-on: error
@@ -306,7 +306,7 @@ git push origin v0.1.0
 ```xml
 <!-- Directory.Build.props などで全プロジェクトに入れる -->
 <ItemGroup>
-  <PackageReference Include="Ritsu.Analyzers" Version="0.7.0" PrivateAssets="all" />
+  <PackageReference Include="Ritsu.Analyzers" Version="0.8.0" PrivateAssets="all" />
 </ItemGroup>
 ```
 
