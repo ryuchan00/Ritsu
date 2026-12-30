@@ -14,7 +14,11 @@ inputs:
     required: false
     default: TIME,AI,ASYNC,DB,DOC,PERF,UNITY,HC,API,CFG,LINQ,STYLE,TEST
   fail-on:
-    description: Minimum severity that fails the check, warning or error. All matching diagnostics are annotated.
+    description: Minimum severity that fails the check, warning or error. Does not change what is annotated (see annotate).
+    required: false
+    default: "warning"
+  annotate:
+    description: Minimum severity to annotate, warning or error. The log lists every matching diagnostic either way.
     required: false
     default: "warning"
   fail:
@@ -24,15 +28,39 @@ inputs:
 runs:
   using: composite
   steps:
+    # A failing build must not stop here: the errors on changed lines still have to be annotated.
+    # The last step returns the build's exit code.
     - name: Build
+      id: build
       shell: bash
-      run: ${{ inputs.build-command }} 2>&1 | tee "$RUNNER_TEMP/ritsu-build.log"
+      run: |
+        # setup-dotnet annotates every compiler warning, and GitHub shows only a few annotations per step,
+        # so the warnings of the whole code base would hide the ones on changed lines.
+        echo "::remove-matcher owner=csc::"
+        set +e
+        (
+        set -e
+        ${{ inputs.build-command }}
+        ) 2>&1 | tee "$RUNNER_TEMP/ritsu-build.log"
+        echo "exit-code=$?" >> "$GITHUB_OUTPUT"
     - name: Check changed lines
       shell: bash
       env:
         RITSU_FAIL_ON: ${{ inputs.fail-on }}
+        RITSU_ANNOTATE: ${{ inputs.annotate }}
+        RITSU_BUILD_EXIT_CODE: ${{ steps.build.outputs.exit-code }}
         RITSU_BASE: ${{ inputs.base || format('origin/{0}', github.base_ref) }}
       run: |
-        args=(--fail-on "$RITSU_FAIL_ON" --base "$RITSU_BASE" --log "$RUNNER_TEMP/ritsu-build.log" --prefixes "${{ inputs.prefixes }}")
+        args=(--fail-on "$RITSU_FAIL_ON" --annotate "$RITSU_ANNOTATE" --base "$RITSU_BASE" --log "$RUNNER_TEMP/ritsu-build.log" --prefixes "${{ inputs.prefixes }}")
         if [ "${{ inputs.fail }}" != "true" ]; then args+=(--no-fail); fi
+        if [ "$RITSU_BUILD_EXIT_CODE" != "0" ]; then args+=(--annotate-build-errors); fi
         python3 "${{ github.action_path }}/ritsu_diff.py" "${args[@]}"
+    - name: Return the build result
+      if: always()
+      shell: bash
+      env:
+        RITSU_BUILD_EXIT_CODE: ${{ steps.build.outputs.exit-code }}
+      run: |
+        code="${RITSU_BUILD_EXIT_CODE:-1}"
+        if [ "$code" != "0" ]; then echo "::error::The build failed with exit code $code. See the log of the build."; fi
+        exit "$code"

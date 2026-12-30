@@ -18,7 +18,7 @@ import sys
 DEFAULT_PREFIXES = "TIME,AI,ASYNC,DB,DOC,PERF,UNITY,HC,API,CFG,LINQ,STYLE,TEST"
 WARNING = re.compile(
     r"^\s*(?P<file>[^\s(][^(]*?)\((?P<line>\d+),(?P<col>\d+)(?:,\d+,\d+)?\):\s*"
-    r"(?P<level>warning|error)\s+(?P<id>[A-Z]+\d+):\s*(?P<message>.*?)(?:\s+\[[^\]]*\])?\s*$"
+    r"(?P<level>warning|error)\s+(?P<id>[A-Za-z]+\d+):\s*(?P<message>.*?)(?:\s+\[[^\]]*\])?\s*$"
 )
 HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(?P<start>\d+)(?:,(?P<count>\d+))? @@")
 
@@ -66,6 +66,11 @@ def main():
                         help=f"diagnostic ID prefixes to check, comma separated (default: {DEFAULT_PREFIXES}); '*' for all")
     parser.add_argument("--fail-on", choices=("warning", "error"), default="warning",
                         help="minimum severity that fails the check (default: warning)")
+    parser.add_argument("--annotate", choices=("warning", "error"), default="warning",
+                        help="minimum severity to annotate in GitHub Actions (default: warning)")
+    parser.add_argument("--annotate-build-errors", action="store_true",
+                        help="also annotate every other error in the log, on any line and with any ID; "
+                             "these do not change the exit code")
     parser.add_argument("--no-fail", action="store_true", help="always exit with 0")
     args = parser.parse_args()
 
@@ -77,12 +82,15 @@ def main():
     text = sys.stdin.read() if args.log == "-" else open(args.log, encoding="utf-8", errors="replace").read()
     seen = set()
     found = []
+    build_errors = []
     for raw in text.splitlines():
         m = WARNING.match(raw)
         if not m:
             continue
         diag_id = m.group("id")
-        if prefixes is not None and not re.match(r"^(%s)\d+$" % "|".join(map(re.escape, prefixes)), diag_id):
+        level = m.group("level")
+        checked = prefixes is None or re.match(r"^(%s)\d+$" % "|".join(map(re.escape, prefixes)), diag_id)
+        if not checked and not (args.annotate_build_errors and level == "error"):
             continue
         source = m.group("file").strip()
         path = relative(source, root)
@@ -90,23 +98,27 @@ def main():
         if path not in changed and os.path.isabs(source):
             path = relative(os.path.realpath(source), resolved_root)
         line = int(m.group("line"))
-        if line not in changed.get(path, ()):
+        on_changed_line = checked and line in changed.get(path, ())
+        if not on_changed_line and not (args.annotate_build_errors and level == "error"):
             continue
-        key = (path, line, m.group("col"), diag_id, m.group("level"))
+        key = (path, line, m.group("col"), diag_id, level)
         if key in seen:   # MSBuild prints each warning twice (during the build and in the summary)
             continue
         seen.add(key)
         message = re.sub(r"\s*\(https?://[^)]*\)$", "", m.group("message"))   # drop the help link
-        found.append((path, line, int(m.group("col")), diag_id, message, m.group("level")))
+        (found if on_changed_line else build_errors).append(
+            (path, line, int(m.group("col")), diag_id, message, level))
 
     in_actions = os.environ.get("GITHUB_ACTIONS") == "true"
-    for path, line, col, diag_id, message, level in found:
+    for path, line, col, diag_id, message, level in found + build_errors:
         print(f"{path}({line},{col}): {diag_id}: {message}")
-        if in_actions:
+        if in_actions and (args.annotate == "warning" or level == "error"):
             escaped = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
             print(f"::{level} file={path},line={line},col={col},title={diag_id}::{escaped}")
 
     print(f"{len(found)} diagnostic(s) on changed lines (base: {args.base}).")
+    if build_errors:
+        print(f"{len(build_errors)} other build error(s).")
     should_fail = any(args.fail_on == "warning" or item[5] == "error" for item in found)
     return 1 if should_fail and not args.no_fail else 0
 

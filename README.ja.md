@@ -181,6 +181,8 @@ jobs:
 
 最初から失敗させたくなければ、`fail-on: error` を指定する。
 warning は注釈を付けるだけになり、`.editorconfig` で error にしたルールだけが PR を止める。
+error にしたルールはビルド自体も失敗させるので、変更していない行に残る違反でも PR が止まる。
+error にするのは、既存の違反を直し終えてからにする。
 
 ```yaml
       - uses: ryuchan00/Ritsu/diff-action@v0.6.2
@@ -189,6 +191,12 @@ warning は注釈を付けるだけになり、`.editorconfig` で error にし�
           fail-on: error
 ```
 
+ビルドが失敗しても、変更した行を判定し、ビルドエラーに注釈を付けてから、ステップを失敗させる。
+失敗したプロジェクトに依存するプロジェクトはビルドされないので、その診断はエラーを直した後に出る。
+
+`actions/setup-dotnet` はコンパイラの警告すべてに注釈を付けるので、変更した行の注釈が埋もれてしまう。
+この action はその注釈を止める。同じジョブの後続のステップでも止まったままになる。警告はビルドのログに残る。
+
 入力は次のとおり。
 
 | 入力 | 既定値 | 意味 |
@@ -196,7 +204,8 @@ warning は注釈を付けるだけになり、`.editorconfig` で error にし�
 | `base` | PR のベースブランチ | 比較の基準 |
 | `build-command` | `dotnet build --no-incremental` | アナライザー付きでビルドするコマンド |
 | `prefixes` | Ritsu の接頭辞すべて | 判定する ID の接頭辞（カンマ区切り）。`*` ですべての警告 |
-| `fail-on` | `warning` | 失敗させる最低の重大度（`warning` か `error`）。注釈は重大度にかかわらず付き、元の warning / error の区別を保つ |
+| `fail-on` | `warning` | 失敗させる最低の重大度（`warning` か `error`）。注釈を付ける範囲は変わらない |
+| `annotate` | `warning` | 注釈を付ける最低の重大度（`warning` か `error`）。どちらでも、該当した診断はすべてログに出る |
 | `fail` | `true` | `false` にすると、診断では失敗させない。ビルド自体の失敗は引き続きジョブを失敗させる |
 
 GitHub Actions 以外では、スクリプトを直接実行する。error だけで失敗させる場合は `--fail-on error` を追加する。

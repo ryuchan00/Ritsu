@@ -208,7 +208,8 @@ jobs:
 Warnings on changed lines become annotations on the pull request, and the step fails when there are any.
 
 To start without failing, set `fail-on: error`. Warnings are then only annotated, and only the rules
-set to error in `.editorconfig` stop the pull request.
+set to error in `.editorconfig` stop the pull request. A rule set to error also fails the build itself, so an
+old error on an unchanged line stops it too. Set a rule to error only after its old hits are fixed.
 
 ```yaml
       - uses: ryuchan00/Ritsu/diff-action@v0.6.2
@@ -217,6 +218,12 @@ set to error in `.editorconfig` stop the pull request.
           fail-on: error
 ```
 
+When the build fails, the changed lines are still checked, the build errors are annotated, and the step then fails.
+Projects that depend on the failed one are not built, so their diagnostics appear only after the error is fixed.
+
+`actions/setup-dotnet` annotates every compiler warning, which would bury the ones on changed lines.
+The action turns that off, also for the later steps of the job. The warnings remain in the build log.
+
 Inputs:
 
 | Input | Default | Meaning |
@@ -224,7 +231,8 @@ Inputs:
 | `base` | the pull request's base branch | what to compare with |
 | `build-command` | `dotnet build --no-incremental` | command that builds the code with the analyzers |
 | `prefixes` | all Ritsu prefixes | diagnostic ID prefixes to check, comma separated; `*` for every warning |
-| `fail-on` | `warning` | minimum severity that fails the step (`warning` or `error`). Every match is annotated, keeping its warning/error severity |
+| `fail-on` | `warning` | minimum severity that fails the step (`warning` or `error`). It does not change what is annotated |
+| `annotate` | `warning` | minimum severity to annotate (`warning` or `error`). The log lists every match either way |
 | `fail` | `true` | `false` never fails on diagnostics. A failing build still fails the job |
 
 Outside GitHub Actions, run the script directly (add `--fail-on error` to fail on errors only):
