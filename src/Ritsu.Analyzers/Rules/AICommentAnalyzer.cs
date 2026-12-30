@@ -83,22 +83,18 @@ public sealed class AICommentAnalyzer : DiagnosticAnalyzer
 
     private static void AnalyzeTree(SyntaxTreeAnalysisContext ctx)
     {
-        var root = ctx.Tree.GetRoot(ctx.CancellationToken);
-        foreach (var trivia in root.DescendantTrivia(descendIntoTrivia: true))
+        var source = ctx.Tree.GetText(ctx.CancellationToken);
+        foreach (var comment in Comments.Of(ctx.Tree, ctx.CancellationToken))
         {
-            if (!trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) &&
-                !trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
-            {
-                continue;
-            }
+            if (comment.Kind is not (SyntaxKind.SingleLineCommentTrivia or SyntaxKind.MultiLineCommentTrivia)) continue;
 
-            var text = trivia.ToString();
+            var text = source.ToString(comment.Span);
             var rule = Placeholder.IsMatch(text) ? PlaceholderRule
                 : Excuse.IsMatch(text) ? ExcuseRule
                 : null;
             if (rule is null) continue;
 
-            ctx.ReportDiagnostic(Diagnostic.Create(rule, trivia.GetLocation(), Shorten(text)));
+            ctx.ReportDiagnostic(Diagnostic.Create(rule, Location.Create(ctx.Tree, comment.Span), Shorten(text)));
         }
     }
 

@@ -46,7 +46,7 @@ if (args.Length > 0)
             var pos = span.StartLinePosition;
             return $"{project}/{span.Path}:{pos.Line + 1}:{pos.Character + 1}:{d.Id}";
         }).Order(StringComparer.Ordinal).ToArray();
-        var stats = await Measure(corpus, analyzers, project);
+        var stats = await Measure(() => Compile(project, Reparse(sources), check: false), analyzers, project);
         if (stats.Count != findings.Length) throw new InvalidOperationException("Unstable diagnostics");
         reports.Add(new { project, files = sources.Length, stats, findings });
     }
@@ -57,41 +57,50 @@ if (args.Length > 0)
 var trees = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "Corpus"), "*.cs")
     .Order(StringComparer.Ordinal)
     .Select(p => CSharpSyntaxTree.ParseText(File.ReadAllText(p), path: Path.GetFileName(p))).ToArray();
-var compilation = Compile("Corpus", trees);
+Compile("Corpus", trees); // stops on a compile error
 
-CSharpCompilation Compile(string name, SyntaxTree[] sources)
+// Rules may cache what they find per syntax tree, and a build sees each tree only once.
+SyntaxTree[] Reparse(SyntaxTree[] sources) => sources
+    .Select(t => CSharpSyntaxTree.ParseText(t.GetText(), (CSharpParseOptions)t.Options, t.FilePath)).ToArray();
+
+CSharpCompilation Compile(string name, SyntaxTree[] sources, bool check = true)
 {
     if (sources.Length == 0) throw new InvalidOperationException($"Missing sources: {name}");
     var c = CSharpCompilation.Create(name, sources, references,
         new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
+    if (!check) return c;
     foreach (var error in c.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error))
         throw new InvalidOperationException(error.ToString());
     return c;
 }
 
+CSharpCompilation Fresh() => Compile("Corpus", Reparse(trees), check: false);
+var (baselineMs, ownMs) = await MeasureOwn(Fresh, analyzers.Select(a => ImmutableArray.Create(a)).Append(analyzers).ToArray());
 var results = new List<Result>();
 foreach (var analyzer in analyzers)
 {
     var ids = analyzer.SupportedDiagnostics.Select(d => d.Id).Order(StringComparer.Ordinal).ToArray();
-    results.Add(await Measure(compilation, ImmutableArray.Create(analyzer), string.Join(" / ", ids)));
+    var alone = await Measure(Fresh, ImmutableArray.Create(analyzer), string.Join(" / ", ids));
+    results.Add(alone with { OwnMs = ownMs[results.Count] });
 }
-var all = await Measure(compilation, analyzers, "ALL");
-var rows = results.OrderByDescending(r => r.Bytes).ToArray();
-File.WriteAllLines("ritsu.csv", new[] { "IDs,Analyzer,Bytes,Milliseconds,Diagnostics" }
+var all = await Measure(Fresh, analyzers, "ALL") with { OwnMs = ownMs[^1] };
+var rows = results.OrderByDescending(r => r.OwnMs).ToArray();
+File.WriteAllLines("ritsu.csv", new[] { "IDs,Analyzer,Bytes,Milliseconds,Diagnostics,OwnMilliseconds" }
     .Concat(rows.Append(all).Select(r => FormattableString.Invariant(
-        $"{r.Ids},{r.Name},{r.Bytes},{r.Ms:F4},{r.Count}"))));
-var data = new { rows, all, files = trees.Length, sdk = Environment.Version.ToString() };
+        $"{r.Ids},{r.Name},{r.Bytes},{r.Ms:F4},{r.Count},{r.OwnMs:F4}"))));
+var data = new { rows, all, baselineMs, files = trees.Length, sdk = Environment.Version.ToString() };
 var template = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "report.html"));
 File.WriteAllText("ritsu.html", template.Replace("/*DATA*/", JsonSerializer.Serialize(data)));
 Console.WriteLine(Path.GetFullPath("ritsu.html"));
 
-async Task<Result> Measure(CSharpCompilation target, ImmutableArray<DiagnosticAnalyzer> group, string ids)
+async Task<Result> Measure(Func<CSharpCompilation> create, ImmutableArray<DiagnosticAnalyzer> group, string ids)
 {
     var times = new List<double>();
     var bytes = new List<long>();
     int? count = null;
     for (int i = -3; i < 11; i++)
     {
+        var target = create();
         var before = GC.GetTotalAllocatedBytes(true);
         var start = Stopwatch.GetTimestamp();
         var diagnostics = await target.WithAnalyzers(group).GetAnalyzerDiagnosticsAsync();
@@ -111,4 +120,57 @@ async Task<Result> Measure(CSharpCompilation target, ImmutableArray<DiagnosticAn
     return result;
 }
 
-record Result(string Ids, string Name, long Bytes, double Ms, int Count);
+// The time each group adds to an analyzer that does nothing. The differences are a few milliseconds, so this runs
+// on one thread and compares every run with the baseline of its own round, which cancels slow drift of the machine.
+async Task<(double Baseline, double[] Own)> MeasureOwn(Func<CSharpCompilation> create, ImmutableArray<DiagnosticAnalyzer>[] groups)
+{
+    var noRule = ImmutableArray.Create<DiagnosticAnalyzer>(new NoRuleAnalyzer());
+    var options = new CompilationWithAnalyzersOptions(new AnalyzerOptions(ImmutableArray<AdditionalText>.Empty),
+        onAnalyzerException: null, concurrentAnalysis: false, logAnalyzerExecutionTime: false);
+    var baselines = new List<double>();
+    var own = groups.Select(_ => new List<double>()).ToArray();
+    for (int round = -2; round < 11; round++)
+    {
+        var baseline = await Run(noRule);
+        if (round >= 0) baselines.Add(baseline);
+        for (int i = 0; i < groups.Length; i++)
+        {
+            var ms = await Run(noRule.AddRange(groups[i]));
+            if (round >= 0) own[i].Add(ms - baseline);
+        }
+    }
+    return (Median(baselines), own.Select(Median).ToArray());
+
+    async Task<double> Run(ImmutableArray<DiagnosticAnalyzer> group)
+    {
+        var target = create();
+        GC.Collect();
+        var start = Stopwatch.GetTimestamp();
+        await target.WithAnalyzers(group, options).GetAnalyzerDiagnosticsAsync();
+        return Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+    }
+
+    static double Median(List<double> values) => values.Order().ElementAt(values.Count / 2);
+}
+
+/// <param name="OwnMs">Time added to a run that already pays Roslyn's shared cost. Small values can be negative noise.</param>
+record Result(string Ids, string Name, long Bytes, double Ms, int Count, double OwnMs = 0);
+
+/// <summary>Reports nothing. Makes Roslyn do the shared work that any analyzer using operations causes.</summary>
+[DiagnosticAnalyzer(LanguageNames.CSharp)]
+#pragma warning disable RS1036, RS2008 // not a shipped analyzer
+sealed class NoRuleAnalyzer : DiagnosticAnalyzer
+{
+    private static readonly DiagnosticDescriptor Rule =
+        new("BASELINE", "None", "None", "None", DiagnosticSeverity.Warning, isEnabledByDefault: true);
+
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+
+    public override void Initialize(AnalysisContext context)
+    {
+        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+        context.EnableConcurrentExecution();
+        context.RegisterOperationAction(_ => { },
+            OperationKind.Invocation, OperationKind.Literal, OperationKind.Binary, OperationKind.ObjectCreation);
+    }
+}

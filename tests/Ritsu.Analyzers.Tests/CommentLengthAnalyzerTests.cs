@@ -80,4 +80,17 @@ public class CommentLengthAnalyzerTests
             int A;
         }
         """);
+
+    [Fact]
+    public Task Skips_comments_on_directives() => V.VerifyAsync("""
+        class C
+        {
+            int A;
+        #if true // one
+        #endif // two
+        #if true // three
+        #endif // four
+            int B;
+        }
+        """, editorConfig: "ritsu.doc002.max_lines = 3");
 }
