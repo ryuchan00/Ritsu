@@ -143,4 +143,7 @@
   <data name="TEST003Title" xml:space="preserve"><value>テストが決まった時間だけ待っている</value></data>
   <data name="TEST003Message" xml:space="preserve"><value>{0} でテストが決まった時間だけ待っています。条件そのものを待つ（TaskCompletionSource、シグナル、タイムアウト付きのポーリング）か、TimeProvider と FakeTimeProvider で時間を制御してください。</value></data>
   <data name="TEST003Description" xml:space="preserve"><value>手元で十分な待ち時間も、混んだ CI のマシンでは足りません。しかも毎回の実行を遅くします。</value></data>
+  <data name="PERF002Title" xml:space="preserve"><value>foreach で不要な文字配列を作成している</value></data>
+  <data name="PERF002Message" xml:space="preserve"><value>文字列を直接 foreach で列挙すると、文字配列へのコピーを省けます。</value></data>
+  <data name="PERF002Description" xml:space="preserve"><value>文字列はそのまま一文字ずつ列挙できます。</value></data>
 </root>

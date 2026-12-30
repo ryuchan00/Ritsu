@@ -31,7 +31,7 @@ throw new System.NotImplementedException();
 - **DOC**: 読みにくいコメント（エスケープされた山かっこ、長すぎるコメント）
 - **ASYNC**: 失われたり成功扱いされたりするキャンセル
 - **UNITY**: Unity 固有の落とし穴
-- **PERF**: 消えるはずのビルドに残る処理
+- **PERF**: 省ける処理（不要なコピー、ログ呼び出しが消えるビルドにも残るメッセージの組み立て）
 - **HC / API / CFG**: 決めた 1 か所（設定、マスタデータ、プロジェクトのラッパー）に置くべき値や API
 - **LINQ**: 手がかりなしに失敗する LINQ の呼び出し
 - **STYLE**: メンバーの順序
@@ -74,6 +74,7 @@ throw new System.NotImplementedException();
 | ASYNC001 | キャンセルを正常終了として扱っている | `if (ct.IsCancellationRequested) return;`、`catch (OperationCanceledException) { return; }`、UniTask の `SuppressCancellationThrow()` |
 | UNITY001 | Unity の `==` を通らない形で `UnityEngine.Object` を null チェックしている | `obj is null`、`obj is not null`、`obj?.M()`、`obj ?? x`、`obj ??= x` |
 | PERF001 | `[Conditional]` メソッドの引数を呼び出し前にローカル変数で組み立てている | `Warning` が `[Conditional("DEVELOPMENT_BUILD")]` のときの `var msg = $"..."; GameLog.Warning(msg);` |
+| PERF002 | foreach のためだけに文字列を文字配列にコピーしている | `foreach (var c in text.ToCharArray())` → `foreach (var c in text)` |
 | DOC001 | コメント中の `&lt;` や `&gt;` | `/// Returns a List&lt;T&gt;.`（`<see cref="List{T}"/>` を使う）、`/// x =&gt; x.Name`（`>` はエスケープ不要）、`// a &lt; b` |
 | DOC002 | 上限（既定 10 行）を超えるコメントのかたまり | 連続する `//` の行、`/* */`、XML ドキュメントコメント。ファイル先頭行から始まるヘッダーは対象外 |
 | AI001 | 省略したコードの代わりに置かれたコメント | `// ... existing code ...`、`// Add your logic here`、`// TODO: implement`、`// 以下省略`、`// ここに処理を書く` |

@@ -33,7 +33,7 @@ throw new System.NotImplementedException();
 - **DOC**: comments that are hard to read, such as escaped angle brackets and very long blocks.
 - **ASYNC**: cancellation that is lost or treated as success.
 - **UNITY**: Unity-specific pitfalls.
-- **PERF**: work that stays in builds where it was meant to disappear.
+- **PERF**: avoidable work, such as needless copies and log messages built in builds that remove the log call.
 - **HC / API / CFG**: values and APIs that belong in one designated place (configuration, master data, the project's wrapper).
 - **LINQ**: LINQ calls that fail without context.
 - **STYLE**: the order of members.
@@ -78,6 +78,7 @@ the build output can fix the code by itself.
 | ASYNC001 | Cancellation treated as normal completion | `if (ct.IsCancellationRequested) return;`, `catch (OperationCanceledException) { return; }`, UniTask `SuppressCancellationThrow()` |
 | UNITY001 | A `UnityEngine.Object` checked with a form that skips Unity's `==` | `obj is null`, `obj is not null`, `obj?.M()`, `obj ?? x`, `obj ??= x` |
 | PERF001 | An argument of a `[Conditional]` method built in a local before the call | `var msg = $"..."; GameLog.Warning(msg);` where `Warning` is `[Conditional("DEVELOPMENT_BUILD")]` |
+| PERF002 | A string copied to a character array just for iteration | `foreach (var c in text.ToCharArray())` → `foreach (var c in text)` |
 | DOC001 | `&lt;` or `&gt;` in a comment | `/// Returns a List&lt;T&gt;.` (use `<see cref="List{T}"/>`), `/// x =&gt; x.Name` (`>` needs no escaping), `// a &lt; b` |
 | DOC002 | A comment block longer than the limit (10 lines by default) | consecutive `//` lines, a `/* */` comment or an XML doc comment; a header on the first line of the file is skipped |
 | AI001 | A comment that stands in for omitted code | `// ... existing code ...`, `// Add your logic here`, `// TODO: implement` |

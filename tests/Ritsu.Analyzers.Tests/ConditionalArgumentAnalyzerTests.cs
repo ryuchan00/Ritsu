@@ -61,4 +61,23 @@ public class ConditionalArgumentAnalyzerTests
             }
         }
         """);
+
+    [Fact]
+    public Task Distinguishes_fields_and_captured_locals_with_the_same_index() => V.VerifyAsync(Log + """
+
+        class C
+        {
+            string text = "";
+            void A(int hp)
+            {
+                var text = "hp=" + hp;
+                GameLog.Warning({|PERF001:text|});
+                GameLog.Always(this.text);
+
+                var shared = "hp=" + hp;
+                GameLog.Warning(shared);
+                System.Action later = () => GameLog.Always(shared);
+            }
+        }
+        """);
 }

@@ -143,6 +143,9 @@ public static class DiagnosticIds
     /// <summary>An argument of a [Conditional] method is built in a local beforehand, so the work stays in builds that remove the call.</summary>
     public const string ConditionalArgumentBuiltAhead = "PERF001";
 
+    /// <summary>A string is copied to a character array only to iterate over it.</summary>
+    public const string ForEachCharArray = "PERF002";
+
     /// <summary>A UnityEngine.Object compared with null in a way that skips Unity's destroyed-object check.</summary>
     public const string UnityObjectNullCheck = "UNITY001";
 

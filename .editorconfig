@@ -20,6 +20,7 @@ dotnet_diagnostic.DB001.severity = warning
 dotnet_diagnostic.ASYNC001.severity = warning
 dotnet_diagnostic.UNITY001.severity = warning
 dotnet_diagnostic.PERF001.severity = warning
+dotnet_diagnostic.PERF002.severity = warning
 dotnet_diagnostic.HC001.severity = warning
 dotnet_diagnostic.HC002.severity = warning
 dotnet_diagnostic.API001.severity = warning
