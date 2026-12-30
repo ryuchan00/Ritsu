@@ -51,14 +51,14 @@ the build output can fix the code by itself.
 |---|---|---|
 | TIME001 | A date/time type built from constants | `new DateTime(2022, 2, 2)`, `static readonly DateTime X = new(2025, 1, 1)`, `new TimeOnly(OpenHour, 0)`, `DateTimeOffset.FromUnixTimeSeconds(1735657200)` |
 | TIME002 | The hour, minute or day of week of a time compared with a constant | `now.Hour >= 10`, `now.TimeOfDay < new TimeSpan(18, 0, 0)`, `now.DayOfWeek == DayOfWeek.Sunday`, `now.Hour is >= 10 and < 18`, `switch (now.Hour)` |
-| TIME003 | A string literal shaped like a date or time | `const string X = "18:00"`, `"2025/1/1"`, `"2025-01-01T10:00:00+09:00"`, `"2025年1月1日"`, `"18時30分"` |
+| TIME003 | A string literal shaped like a date or time | `const string X = "18:00"`, `"2025/1/1"`, `"2025-01-01T10:00:00-05:00"` |
 | TIME004 | A time of day built by adding constants to midnight | `DateTime.Today.AddHours(18)`, `now.Date.Add(TimeSpan.FromHours(9))`, `DateTime.Today + new TimeSpan(18, 0, 0)` |
 | TIME005 | The system clock read directly in production code (use `TimeProvider`) | `DateTime.Now`, `DateTime.UtcNow`, `DateTime.Today`, `DateTimeOffset.UtcNow` |
 | TIME006 | A test that depends on the current time (use `FakeTimeProvider`) | `DateTime.Now` or `TimeProvider.System` in a test project or a `[Fact]`/`[Test]`/`[TestMethod]` |
 | TIME007 | A time unit converted by hand | `AutoRecoveryMinutes * 60`, `timeoutSec * 1000`, `elapsedMs / 1000` (use `TimeSpan.FromMinutes(x).TotalSeconds`) |
 | TIME008 | A date format written where it is used | `now.ToString("yyyy-MM-dd")`, `ParseExact(s, "yyyy/MM/dd HH:mm", ...)`, `$"{now:yyyy-MM-dd}"` (a `const` or `static readonly` field that defines it once is allowed) |
 | TIME009 | A DateTime whose Kind is left unspecified | `new DateTime(y, m, d)`, `DateTime.Parse(s)` without `DateTimeStyles`, `SpecifyKind(v, DateTimeKind.Unspecified)` |
-| TIME010 | A hardcoded time zone or offset | `FindSystemTimeZoneById("Tokyo Standard Time")`, `new DateTimeOffset(d, TimeSpan.FromHours(9))`, `ToOffset(...)`, `DateTime.UtcNow.AddHours(9)` |
+| TIME010 | A hardcoded time zone or offset | `FindSystemTimeZoneById("Eastern Standard Time")`, `new DateTimeOffset(d, TimeSpan.FromHours(-5))`, `ToOffset(...)`, `DateTime.UtcNow.AddHours(-5)` (only for the hours in `ritsu.time010.utc_offsets`) |
 | TIME011 | A well-known duration written as a plain number | `elapsed > 86400`, `3600`, `36000`, `60 * 60 * 1000` (a `const` definition is allowed) |
 | HC001 | A master data ID compared with a number | `item.ItemId == 1001`, `RoleId != AdminRoleId` (a const), `case 10:` on `StageId`, `QuestId is 5 or 6` |
 | HC002 | A URL written in code | `"https://api.example.com"`, `new Uri("wss://...")` (XML/schema namespaces and test code are skipped) |
@@ -66,7 +66,7 @@ the build output can fix the code by itself.
 | API002 | `Guid.NewGuid()` outside the project's ID generator | `Guid.NewGuid()`, `Guid.CreateVersion7()` |
 | CFG001 | Environment variables read outside configuration classes | `Environment.GetEnvironmentVariable("API_KEY")` |
 | UNITY002 | `UnityEngine.Debug.Log*` outside the project's log wrapper | `Debug.Log(...)`, `Debug.LogWarning(...)` |
-| HC003 | Japanese display text written in code | `label.text = "ゲームオーバー"`, `$"{n}個獲得"` (log calls, attribute arguments and allowed types are skipped) |
+| HC003 | Japanese display text written in code | any string with Japanese characters; other languages are not reported (log calls, attribute arguments and allowed types are skipped) |
 | UNITY003 | `async void` in a project that references UniTask | `async void Start()`, `AddListener(async () => ...)` (use `UniTask` / `UniTaskVoid` + `Forget()`) |
 | UNITY004 | A lookup that runs every frame in `Update`, `LateUpdate`, `FixedUpdate` or `OnGUI` | `GetComponent<Rigidbody>()` on this object, `GameObject.Find("Player")`, `FindObjectOfType<T>()`, `Camera.main` (look it up in `Awake`/`Start` and keep it in a field) |
 | TEST001 | A test that cannot fail | no assertion, `Assert.True(true)`, `Assert.Equal(1, 1)`, only `Assert.NotNull(result)` (Shouldly's `Should.Throw` / `NotThrow` count as assertions) |
@@ -80,8 +80,8 @@ the build output can fix the code by itself.
 | PERF001 | An argument of a `[Conditional]` method built in a local before the call | `var msg = $"..."; GameLog.Warning(msg);` where `Warning` is `[Conditional("DEVELOPMENT_BUILD")]` |
 | DOC001 | `&lt;` or `&gt;` in a comment | `/// Returns a List&lt;T&gt;.` (use `<see cref="List{T}"/>`), `/// x =&gt; x.Name` (`>` needs no escaping), `// a &lt; b` |
 | DOC002 | A comment block longer than the limit (10 lines by default) | consecutive `//` lines, a `/* */` comment or an XML doc comment; a header on the first line of the file is skipped |
-| AI001 | A comment that stands in for omitted code | `// ... existing code ...`, `// Add your logic here`, `// TODO: implement`, `// 以下省略` |
-| AI002 | A comment that excuses a shortcut | `// In a real application, ...`, `// For simplicity, ...`, `// 本番では〜` |
+| AI001 | A comment that stands in for omitted code | `// ... existing code ...`, `// Add your logic here`, `// TODO: implement` |
+| AI002 | A comment that excuses a shortcut | `// In a real application, ...`, `// For simplicity, ...` |
 | AI003 | A stub left in place | `throw new NotImplementedException()` |
 | AI004 | `#pragma warning disable` without a reason | `#pragma warning disable CS8618` with no comment on the same line or the line above |
 | AI005 | `[SuppressMessage]` without a Justification | `[SuppressMessage("Usage", "CA2201")]`, `Justification = "<Pending>"` |
@@ -115,7 +115,7 @@ ritsu.unity002.allowed_types = MyGame.GameLog
 Other options:
 
 ```ini
-ritsu.time010.utc_offsets = 9, -9            # hours that mean a time zone in UtcNow.AddHours(n) (default: 9, -9)
+ritsu.time010.utc_offsets = -5, -8           # hours that mean a time zone in UtcNow.AddHours(n) (default: 9, -9)
 ritsu.hc001.excluded_names = LegacyId        # more names that are not master IDs (StatusCode, ExitCode, ... are built in)
 ritsu.test001.assertion_methods = CheckSnapshot   # assertion helpers whose names do not start with Assert/Verify/Should/Expect
 ritsu.test002.reason_pattern = TICKET:\d+          # regex a skip reason must match (default: #123, ABC-123 or a URL)
