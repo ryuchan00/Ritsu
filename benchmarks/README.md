@@ -24,10 +24,14 @@ Download the artifact from the CI run within 30 days. Local runs write
   `revisions.txt` records the commits. The four JSON files retain raw
   medians and location lists for both run orders.
 * `ritsu.html` and `ritsu.csv` rank analyzers on Ritsu's own sources.
-  Shared Roslyn costs recur in each standalone row. Use ALL for total cost.
+  `OwnMilliseconds` is the time a rule adds to a run with an analyzer that
+  does nothing, on one thread; use it to find slow rules. Differences of 1-2 ms are noise.
+  The other columns are standalone runs, where shared Roslyn costs recur in
+  each row. Use ALL for total cost.
 * `perf001.txt` covers [conditional logging](Perf001/README.md) at three sizes.
 
-The driver creates a fresh analyzer run on a reused compilation. Each
+The driver parses the sources again for each run, outside the measured time,
+because rules may cache results per syntax tree. Each
 measurement takes the median of 11 runs after 3 warmups. Bytes reflect
 process-wide allocations, not peak memory. Time above +25% or allocations
 above +10% on the same project in both orders (base/head and head/base)

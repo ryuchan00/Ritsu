@@ -45,7 +45,7 @@ public sealed class CommentLengthAnalyzer : DiagnosticAnalyzer
         }
 
         var text = ctx.Tree.GetText(ctx.CancellationToken);
-        foreach (var block in Blocks(ctx.Tree.GetRoot(ctx.CancellationToken), text))
+        foreach (var block in Blocks(Comments.Of(ctx.Tree, ctx.CancellationToken), text))
         {
             var first = text.Lines.GetLineFromPosition(block.Start).LineNumber;
             var last = text.Lines.GetLineFromPosition(block.End - 1).LineNumber;
@@ -67,38 +67,37 @@ public sealed class CommentLengthAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>Comment blocks: consecutive // lines are merged; other comments are one block each.</summary>
-    private static IEnumerable<TextSpan> Blocks(SyntaxNode root, SourceText text)
+    private static IEnumerable<TextSpan> Blocks(ImmutableArray<Comment> comments, SourceText text)
     {
         TextSpan? current = null;
         var previousLine = -2;
 
-        foreach (var trivia in root.DescendantTrivia())
+        foreach (var comment in comments)
         {
-            if (trivia.IsKind(SyntaxKind.SingleLineCommentTrivia))
+            if (comment.IsNested) continue;
+            if (comment.Kind == SyntaxKind.SingleLineCommentTrivia)
             {
-                var line = text.Lines.GetLineFromPosition(trivia.SpanStart).LineNumber;
-                var startsLine = text.ToString(TextSpan.FromBounds(text.Lines[line].Start, trivia.SpanStart)).Trim().Length == 0;
+                var line = text.Lines.GetLineFromPosition(comment.Span.Start).LineNumber;
+                var startsLine = text.ToString(TextSpan.FromBounds(text.Lines[line].Start, comment.Span.Start)).Trim().Length == 0;
 
                 if (current is { } c && line == previousLine + 1 && startsLine)
                 {
-                    current = TextSpan.FromBounds(c.Start, trivia.Span.End);
+                    current = TextSpan.FromBounds(c.Start, comment.Span.End);
                 }
                 else
                 {
                     if (current is { } done) yield return done;
-                    current = startsLine ? trivia.Span : null;
+                    current = startsLine ? comment.Span : null;
                 }
                 previousLine = line;
             }
-            else if (trivia.IsKind(SyntaxKind.MultiLineCommentTrivia) ||
-                     trivia.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia) ||
-                     trivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia))
+            else
             {
                 if (current is { } done) yield return done;
                 current = null;
                 previousLine = -2;
                 // The span of a doc comment starts after the first "///"; the full span includes it.
-                yield return trivia.IsKind(SyntaxKind.MultiLineCommentTrivia) ? trivia.Span : TrimEnd(trivia.FullSpan, text);
+                yield return comment.Kind == SyntaxKind.MultiLineCommentTrivia ? comment.Span : TrimEnd(comment.FullSpan, text);
             }
         }
 

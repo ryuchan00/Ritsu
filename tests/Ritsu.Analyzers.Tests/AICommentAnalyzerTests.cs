@@ -60,4 +60,13 @@ public class AICommentAnalyzerTests
             }
         }
         """);
+
+    [Fact]
+    public Task Reports_comments_on_directives() => V.VerifyAsync("""
+        class C
+        {
+        #if true {|AI001:// TODO: implement|}
+        #endif {|AI002:// For simplicity|}
+        }
+        """);
 }
