@@ -2,11 +2,17 @@
 
 [English](README.md) | 日本語
 
-チームの規律をコードに課す C# lint（Roslyn Analyzer）。NuGet パッケージ `Ritsu.Analyzers` として配布する。
-Ritsu は「AI がやらかしそうなことを、なるべく lint で止める」という考え方で作っている。
-AI が書くコードはコンパイルが通り、レビューも通りやすい。それでも、値のハードコード、仮実装の放置、例外の握りつぶし、
-失敗しないテスト、プロジェクト独自のラッパーや規約の無視が起きる。
-Ritsu は、既存の linter が見逃すこうした書き方を探し、ビルドの警告として出す。
+Ritsu（律）は **Unity クライアントと .NET ゲームサーバー** の開発向けに作った C# のリンターです。Roslyn アナライザーがビルド時に問題を検出し、日本語または英語で修正方法を示します。
+
+| 場所 | 検出例 | 診断 ID |
+|---|---|---|
+| Unity クライアント | `Update()` で毎フレーム `GameObject.Find("Player")` を呼ぶ | UNITY004 |
+| ゲームサーバー | デイリー更新の時刻を `now.Hour == 5` と直書きする | TIME002 |
+| 共通ロジック | マスターデータを参照せず `item.ItemId == 1001` と比較する | HC001 |
+
+一般の C# プロジェクトでも使えます。AI が生成したコードのレビューでは、仮実装の放置、例外の握りつぶし、失敗しないテストなどを検出できます。
+
+[Unity への導入](#unity-で使う) · [.NET 向けパッケージ](https://www.nuget.org/packages/Ritsu.Analyzers/) · [ルール一覧](#ルール一覧)
 
 ## まず試す
 
@@ -18,10 +24,11 @@ cd TryRitsu
 dotnet add package Ritsu.Analyzers --version 0.8.0
 ```
 
-作成した `Program.cs` の中身を次の1行に置き換えて `dotnet build` を実行します。ビルドは成功し、仮実装を示す **AI003** が出ます。既存プロジェクトでは [PR で変更した行だけを検査](#ci-で使う) できます。
+作成した `Program.cs` の中身を次のコードに置き換えて `dotnet build` を実行します。ビルドは成功し、アイテム ID の直書きに **HC001** が出ます。既存プロジェクトでは [PR で変更した行だけを検査](#ci-で使う) できます。
 
 ```csharp
-throw new System.NotImplementedException();
+int itemId = 42;
+System.Console.WriteLine(itemId == 1001);
 ```
 
 ## ルール群

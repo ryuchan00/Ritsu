@@ -2,13 +2,17 @@
 
 English | [日本語](README.ja.md)
 
-Ritsu is a set of custom Roslyn analyzers for C#, distributed as the NuGet package `Ritsu.Analyzers`.
-"Ritsu" (律) is Japanese for "rule" or "discipline".
+Ritsu is a C# linter for **Unity clients and .NET game servers**. Its Roslyn analyzers flag problems at build time and suggest fixes in English or Japanese.
 
-Ritsu is built on one idea: lint as many of the mistakes an AI assistant is likely to make as possible.
-AI-written code compiles and often passes review, yet it hardcodes values, leaves stubs, swallows
-exceptions, writes tests that cannot fail, and ignores the project's own wrappers and conventions.
-Ritsu looks for these patterns, which existing analyzers let through, and reports them in the build.
+| Where | Example | Diagnostic |
+|---|---|---|
+| Unity client | Calling `GameObject.Find("Player")` every frame in `Update()` | UNITY004 |
+| Game server | Hardcoding the daily reset hour in `now.Hour == 5` | TIME002 |
+| Shared game logic | Comparing `item.ItemId == 1001` instead of reading the ID from game data | HC001 |
+
+Ritsu also works in general C# projects. When reviewing AI-assisted changes, it can flag unfinished implementations, swallowed exceptions and tests that cannot fail.
+
+[Unity setup](#using-it-in-unity) · [.NET package](https://www.nuget.org/packages/Ritsu.Analyzers/) · [Rule list](#rules)
 
 ## Try Ritsu
 
@@ -20,10 +24,11 @@ cd TryRitsu
 dotnet add package Ritsu.Analyzers --version 0.8.0
 ```
 
-Replace the contents of the new `Program.cs` with this line, then run `dotnet build`. The build succeeds with **AI003**, flagging the unfinished implementation. On an existing project, start by [checking only changed lines](#using-it-in-ci).
+Replace the contents of the new `Program.cs` with the following code, then run `dotnet build`. The build succeeds with **HC001** on the hardcoded item ID. On an existing project, start by [checking only changed lines](#using-it-in-ci).
 
 ```csharp
-throw new System.NotImplementedException();
+int itemId = 42;
+System.Console.WriteLine(itemId == 1001);
 ```
 
 ## Rule sets
