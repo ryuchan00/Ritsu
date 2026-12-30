@@ -78,6 +78,26 @@ class DiffTests(unittest.TestCase):
         self.assertNotIn("::error", result.stdout)
         self.assertEqual(1, self.run_check(self.diagnostic("error", rule="CS1234"), "--prefixes", "*").returncode)
 
+    def test_annotate_error_lists_warnings_without_annotating_them(self):
+        result = self.run_check(self.diagnostic() + self.diagnostic("error", rule="AI007"), "--annotate", "error")
+        self.assertEqual(1, result.returncode)
+        self.assertIn("Example.cs(2,3): AI006", result.stdout)
+        self.assertNotIn("::warning", result.stdout)
+        self.assertIn("::error file=Example.cs", result.stdout)
+
+    def test_annotate_does_not_change_the_failure_threshold(self):
+        self.assertEqual(1, self.run_check(self.diagnostic(), "--annotate", "error").returncode)
+
+    def test_build_errors_are_annotated_without_failing_the_check(self):
+        log = self.diagnostic("error", rule="CS1002") + self.diagnostic("error", line=1) \
+            + self.diagnostic(rule="CS0168") + self.diagnostic(line=1)
+        result = self.run_check(log, "--annotate-build-errors")
+        self.assertEqual(0, result.returncode)
+        self.assertEqual(2, result.stdout.count("::error file=Example.cs"))
+        self.assertNotIn("::warning", result.stdout)
+        self.assertIn("0 diagnostic(s)", result.stdout)
+        self.assertIn("2 other build error(s)", result.stdout)
+
     def test_duplicate_build_output_is_reported_once(self):
         result = self.run_check(self.diagnostic("error") * 2)
         self.assertEqual(1, result.stdout.count("::error"))
