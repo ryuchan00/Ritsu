@@ -28,18 +28,18 @@ throw new System.NotImplementedException();
 
 ## Rule sets
 
-- **TIME**: hardcoded times, times that belong in master data, and code or tests that read the system clock.
-- **DB**: database access patterns, such as queries inside loops (N+1).
-- **DOC**: comments that are hard to read, such as escaped angle brackets and very long blocks.
-- **ASYNC**: cancellation that is lost or treated as success.
-- **UNITY**: Unity-specific pitfalls.
-- **PERF**: avoidable work, such as needless copies and log messages built in builds that remove the log call.
-- **HC / API / CFG**: values and APIs that belong in one designated place (configuration, master data, the project's wrapper).
-- **LINQ**: LINQ calls that fail without context.
-- **STYLE**: the order of members.
-- **TEST**: tests that cannot fail.
 - **AI**: habits of AI-written code that existing analyzers let through, such as placeholder comments,
   stubs, and warnings or exceptions silenced to make the build pass.
+- **TEST**: tests that cannot fail.
+- **ASYNC**: cancellation that is lost or treated as success.
+- **DB**: database access patterns, such as queries inside loops (N+1).
+- **LINQ**: LINQ calls that fail without context.
+- **HC / API / CFG**: values and APIs that belong in one designated place (configuration, master data, the project's wrapper).
+- **TIME**: hardcoded times, times that belong in master data, and code or tests that read the system clock.
+- **PERF**: avoidable work, such as needless copies and log messages built in builds that remove the log call.
+- **UNITY**: Unity-specific pitfalls.
+- **DOC**: comments that are hard to read, such as escaped angle brackets and very long blocks.
+- **STYLE**: the order of members.
 
 The idea is "conventions over prompts": instead of asking an AI assistant to follow the team's rules
 in a prompt, let the build tell it. The messages say what to do instead, so an assistant that reads
@@ -49,6 +49,30 @@ the build output can fix the code by itself.
 
 | ID | What it finds | Examples |
 |---|---|---|
+| AI001 | A comment that stands in for omitted code | `// ... existing code ...`, `// Add your logic here`, `// TODO: implement` |
+| AI002 | A comment that excuses a shortcut | `// In a real application, ...`, `// For simplicity, ...` |
+| AI003 | A stub left in place | `throw new NotImplementedException()` |
+| AI004 | `#pragma warning disable` without a reason | `#pragma warning disable CS8618` with no comment on the same line or the line above |
+| AI005 | `[SuppressMessage]` without a Justification | `[SuppressMessage("Usage", "CA2201")]`, `Justification = "<Pending>"` |
+| AI006 | The null-forgiving operator on a value | `user!.Name`, `Find(id)!` (`= null!`, `= default!`, and test projects, helpers and fakes included, are allowed) |
+| AI007 | A catch block that swallows the exception | `catch { }`, `catch (Exception) { return null; }`, `catch { continue; }` |
+| AI008 | The result of a `Try*` method is ignored | `dict.TryGetValue(k, out var v);`, `int.TryParse(s, out var n);`, `_ = q.TryDequeue(out var x);` |
+| AI009 | A general exception type is thrown | `throw new Exception(...)`, `ApplicationException`, `SystemException` |
+| AI010 | A task thrown away with `_ =` to silence CS4014 | `_ = SendAsync();`, `_ = Task.Run(...)` |
+| AI011 | `#nullable disable` without a reason | `#nullable disable` (EF Core migrations are skipped) |
+| TEST001 | A test that cannot fail | no assertion, `Assert.True(true)`, `Assert.Equal(1, 1)`, only `Assert.NotNull(result)` (Shouldly's `Should.Throw` / `NotThrow` count as assertions) |
+| TEST002 | A test disabled without a link to the issue that tracks it | `[Fact(Skip = "flaky")]`, `[Ignore("later")]` (a reason with `#123`, `ABC-123` or a URL is accepted) |
+| TEST003 | A test that waits for a fixed time | `Thread.Sleep(500)`, `await Task.Delay(1000)` in a test |
+| ASYNC001 | Cancellation treated as normal completion | `if (ct.IsCancellationRequested) return;`, `catch (OperationCanceledException) { return; }`, UniTask `SuppressCancellationThrow()` |
+| ASYNC002 | An async method that cannot be cancelled | `async Task SaveAsync(Order o)` with no `CancellationToken` parameter and no token used inside |
+| ASYNC003 | A token is available but not passed on | `CancellationToken.None` or `default` passed, or an optional token left out, inside a method that has a `CancellationToken` |
+| DB001 | A database call inside a loop (N+1) | `foreach (...) db.Users.First(...)`, `ids.Select(id => db.Users.Find(id))`, `SaveChanges` in a loop, ADO.NET `Execute*`, Dapper `Query*` |
+| LINQ001 | `First`/`Single`/`Last` that fail with "Sequence contains no elements" | `items.First(x => x.Id == id)`, `db.Users.SingleAsync(...)` (use `FirstOrDefault() ?? throw ...`) |
+| API001 | Random numbers outside the project's random class | `new Random()`, `Random.Shared`, `UnityEngine.Random.Range(...)` |
+| API002 | `Guid.NewGuid()` outside the project's ID generator | `Guid.NewGuid()`, `Guid.CreateVersion7()` |
+| CFG001 | Environment variables read outside configuration classes | `Environment.GetEnvironmentVariable("API_KEY")` |
+| HC001 | A master data ID compared with a number | `item.ItemId == 1001`, `RoleId != AdminRoleId` (a const), `case 10:` on `StageId`, `QuestId is 5 or 6` |
+| HC002 | A URL written in code | `"https://api.example.com"`, `new Uri("wss://...")` (XML/schema namespaces and test code are skipped) |
 | TIME001 | A date/time type built from constants | `new DateTime(2022, 2, 2)`, `static readonly DateTime X = new(2025, 1, 1)`, `new TimeOnly(OpenHour, 0)`, `DateTimeOffset.FromUnixTimeSeconds(1735657200)` |
 | TIME002 | The hour, minute or day of week of a time compared with a constant | `now.Hour >= 10`, `now.TimeOfDay < new TimeSpan(18, 0, 0)`, `now.DayOfWeek == DayOfWeek.Sunday`, `now.Hour is >= 10 and < 18`, `switch (now.Hour)` |
 | TIME003 | A string literal shaped like a date or time | `const string X = "18:00"`, `"2025/1/1"`, `"2025-01-01T10:00:00-05:00"` |
@@ -60,40 +84,22 @@ the build output can fix the code by itself.
 | TIME009 | A DateTime whose Kind is left unspecified | `new DateTime(y, m, d)`, `DateTime.Parse(s)` without `DateTimeStyles`, `SpecifyKind(v, DateTimeKind.Unspecified)` |
 | TIME010 | A hardcoded time zone or offset | `FindSystemTimeZoneById("Eastern Standard Time")`, `new DateTimeOffset(d, TimeSpan.FromHours(-5))`, `ToOffset(...)`, `DateTime.UtcNow.AddHours(-5)` (only for the hours in `ritsu.time010.utc_offsets`) |
 | TIME011 | A well-known duration written as a plain number | `elapsed > 86400`, `3600`, `36000`, `60 * 60 * 1000` (a `const` definition is allowed) |
-| HC001 | A master data ID compared with a number | `item.ItemId == 1001`, `RoleId != AdminRoleId` (a const), `case 10:` on `StageId`, `QuestId is 5 or 6` |
-| HC002 | A URL written in code | `"https://api.example.com"`, `new Uri("wss://...")` (XML/schema namespaces and test code are skipped) |
-| API001 | Random numbers outside the project's random class | `new Random()`, `Random.Shared`, `UnityEngine.Random.Range(...)` |
-| API002 | `Guid.NewGuid()` outside the project's ID generator | `Guid.NewGuid()`, `Guid.CreateVersion7()` |
-| CFG001 | Environment variables read outside configuration classes | `Environment.GetEnvironmentVariable("API_KEY")` |
-| UNITY002 | `UnityEngine.Debug.Log*` outside the project's log wrapper | `Debug.Log(...)`, `Debug.LogWarning(...)` |
-| HC003 | Japanese display text written in code | any string with Japanese characters; other languages are not reported (log calls, attribute arguments and allowed types are skipped) |
-| UNITY003 | `async void` in a project that references UniTask | `async void Start()`, `AddListener(async () => ...)` (use `UniTask` / `UniTaskVoid` + `Forget()`) |
-| UNITY004 | A lookup that runs every frame in `Update`, `LateUpdate`, `FixedUpdate` or `OnGUI` | `GetComponent<Rigidbody>()` on this object, `GameObject.Find("Player")`, `FindObjectOfType<T>()`, `Camera.main` (look it up in `Awake`/`Start` and keep it in a field) |
-| TEST001 | A test that cannot fail | no assertion, `Assert.True(true)`, `Assert.Equal(1, 1)`, only `Assert.NotNull(result)` (Shouldly's `Should.Throw` / `NotThrow` count as assertions) |
-| TEST002 | A test disabled without a link to the issue that tracks it | `[Fact(Skip = "flaky")]`, `[Ignore("later")]` (a reason with `#123`, `ABC-123` or a URL is accepted) |
-| TEST003 | A test that waits for a fixed time | `Thread.Sleep(500)`, `await Task.Delay(1000)` in a test |
-| STYLE001 | Members out of order: constants, then fields, then everything else | a `const` after a field, a field after a method |
-| LINQ001 | `First`/`Single`/`Last` that fail with "Sequence contains no elements" | `items.First(x => x.Id == id)`, `db.Users.SingleAsync(...)` (use `FirstOrDefault() ?? throw ...`) |
-| DB001 | A database call inside a loop (N+1) | `foreach (...) db.Users.First(...)`, `ids.Select(id => db.Users.Find(id))`, `SaveChanges` in a loop, ADO.NET `Execute*`, Dapper `Query*` |
-| ASYNC001 | Cancellation treated as normal completion | `if (ct.IsCancellationRequested) return;`, `catch (OperationCanceledException) { return; }`, UniTask `SuppressCancellationThrow()` |
-| UNITY001 | A `UnityEngine.Object` checked with a form that skips Unity's `==` | `obj is null`, `obj is not null`, `obj?.M()`, `obj ?? x`, `obj ??= x` |
 | PERF001 | An argument of a `[Conditional]` method built in a local before the call | `var msg = $"..."; GameLog.Warning(msg);` where `Warning` is `[Conditional("DEVELOPMENT_BUILD")]` |
 | PERF002 | A string copied to a character array just for iteration | `foreach (var c in text.ToCharArray())` → `foreach (var c in text)` |
+| UNITY001 | A `UnityEngine.Object` checked with a form that skips Unity's `==` | `obj is null`, `obj is not null`, `obj?.M()`, `obj ?? x`, `obj ??= x` |
+| UNITY002 | `UnityEngine.Debug.Log*` outside the project's log wrapper | `Debug.Log(...)`, `Debug.LogWarning(...)` |
+| UNITY003 | `async void` in a project that references UniTask | `async void Start()`, `AddListener(async () => ...)` (use `UniTask` / `UniTaskVoid` + `Forget()`) |
+| UNITY004 | A lookup that runs every frame in `Update`, `LateUpdate`, `FixedUpdate` or `OnGUI` | `GetComponent<Rigidbody>()` on this object, `GameObject.Find("Player")`, `FindObjectOfType<T>()`, `Camera.main` (look it up in `Awake`/`Start` and keep it in a field) |
 | DOC001 | `&lt;` or `&gt;` in a comment | `/// Returns a List&lt;T&gt;.` (use `<see cref="List{T}"/>`), `/// x =&gt; x.Name` (`>` needs no escaping), `// a &lt; b` |
 | DOC002 | A comment block longer than the limit (10 lines by default) | consecutive `//` lines, a `/* */` comment or an XML doc comment; a header on the first line of the file is skipped |
-| AI001 | A comment that stands in for omitted code | `// ... existing code ...`, `// Add your logic here`, `// TODO: implement` |
-| AI002 | A comment that excuses a shortcut | `// In a real application, ...`, `// For simplicity, ...` |
-| AI003 | A stub left in place | `throw new NotImplementedException()` |
-| AI004 | `#pragma warning disable` without a reason | `#pragma warning disable CS8618` with no comment on the same line or the line above |
-| AI005 | `[SuppressMessage]` without a Justification | `[SuppressMessage("Usage", "CA2201")]`, `Justification = "<Pending>"` |
-| AI006 | The null-forgiving operator on a value | `user!.Name`, `Find(id)!` (`= null!`, `= default!`, and test projects, helpers and fakes included, are allowed) |
-| AI007 | A catch block that swallows the exception | `catch { }`, `catch (Exception) { return null; }`, `catch { continue; }` |
-| AI009 | A general exception type is thrown | `throw new Exception(...)`, `ApplicationException`, `SystemException` |
-| AI010 | A task thrown away with `_ =` to silence CS4014 | `_ = SendAsync();`, `_ = Task.Run(...)` |
-| AI011 | `#nullable disable` without a reason | `#nullable disable` (EF Core migrations are skipped) |
-| AI008 | The result of a `Try*` method is ignored | `dict.TryGetValue(k, out var v);`, `int.TryParse(s, out var n);`, `_ = q.TryDequeue(out var x);` |
-| ASYNC002 | An async method that cannot be cancelled | `async Task SaveAsync(Order o)` with no `CancellationToken` parameter and no token used inside |
-| ASYNC003 | A token is available but not passed on | `CancellationToken.None` or `default` passed, or an optional token left out, inside a method that has a `CancellationToken` |
+| STYLE001 | Members out of order: constants, then fields, then everything else | a `const` after a field, a field after a method |
+
+One rule is for code bases with Japanese text. It looks for kana and Chinese characters, so it also reports Chinese text.
+It reports nothing in code without these characters:
+
+| ID | What it finds | Examples |
+|---|---|---|
+| HC003 | Japanese display text written in code | any string with kana or Chinese characters (log calls, attribute arguments and allowed types are skipped) |
 
 DB001 knows EF Core (any `IQueryable` that is run: `ToList`, `First`, `Any`, `Find`, ... and `SaveChanges`),
 ADO.NET commands and Dapper. A loop is the body or condition of `for`/`foreach`/`while`/`do`, or a lambda passed to
@@ -121,6 +127,10 @@ ritsu.hc001.excluded_names = LegacyId        # more names that are not master ID
 ritsu.test001.assertion_methods = CheckSnapshot   # assertion helpers whose names do not start with Assert/Verify/Should/Expect
 ritsu.test002.reason_pattern = TICKET:\d+          # regex a skip reason must match (default: #123, ABC-123 or a URL)
 ```
+
+Set `ritsu.time010.utc_offsets` to the UTC offsets your team works with. By default TIME010 reports
+`UtcNow.AddHours(n)` only for 9 and -9 (Japan), because other values often mean "n hours later" instead of a
+time zone. Your list replaces the default. The option does not affect fixed offsets in `DateTimeOffset` or time zone IDs: these are reported for any zone.
 
 Set the DOC002 limit in `.editorconfig`:
 
