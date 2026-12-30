@@ -65,7 +65,7 @@ throw new System.NotImplementedException();
 | HC003 | 日本語の表示用テキストをコードに書いている | `label.text = "ゲームオーバー"`、`$"{n}個獲得"`（ログの呼び出し、属性の引数、許可した型は対象外） |
 | UNITY003 | UniTask を参照するプロジェクトでの `async void` | `async void Start()`、`AddListener(async () => ...)`（`UniTask` か `UniTaskVoid` と `Forget()` を使う） |
 | UNITY004 | `Update`、`LateUpdate`、`FixedUpdate`、`OnGUI` の中で毎フレーム検索している | 自分のオブジェクトへの `GetComponent<Rigidbody>()`、`GameObject.Find("Player")`、`FindObjectOfType<T>()`、`Camera.main`（`Awake` か `Start` で取得してフィールドに持つ） |
-| TEST001 | 失敗しないテスト | Assert が無い、`Assert.True(true)`、`Assert.Equal(1, 1)`、`Assert.NotNull(result)` だけ |
+| TEST001 | 失敗しないテスト | Assert が無い、`Assert.True(true)`、`Assert.Equal(1, 1)`、`Assert.NotNull(result)` だけ（Shouldly の `Should.Throw` や `NotThrow` は Assert とみなす） |
 | TEST002 | 追跡する issue を書かずにテストを無効にしている | `[Fact(Skip = "flaky")]`、`[Ignore("later")]`（理由に `#123`、`ABC-123`、URL があればよい） |
 | TEST003 | テストが決まった時間だけ待っている | テストの中の `Thread.Sleep(500)`、`await Task.Delay(1000)` |
 | STYLE001 | メンバーの順序が「定数 → フィールド → それ以外」になっていない | フィールドの後ろの `const`、メソッドの後ろのフィールド |
