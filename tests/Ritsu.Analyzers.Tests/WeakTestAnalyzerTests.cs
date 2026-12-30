@@ -64,6 +64,29 @@ public class WeakTestAnalyzerTests
             static void CheckSnapshot(int value) { }
         }
         """, editorConfig: "ritsu.test001.assertion_methods = CheckSnapshot");
+
+    [Fact]
+    public Task Accepts_exception_assertions_of_the_real_xUnit_and_Shouldly() => V.VerifyAsync("""
+        using System;
+        using System.Threading.Tasks;
+        using Shouldly;
+        using Xunit;
+
+        public class ExceptionTests
+        {
+            static void Run() { }
+            static Task RunAsync() => Task.CompletedTask;
+
+            [Fact] public void XunitThrows() => Assert.Throws<InvalidOperationException>(() => Run());
+            [Fact] public async Task XunitThrowsAsync() => await Assert.ThrowsAsync<InvalidOperationException>(RunAsync);
+            [Fact] public void ShouldlyThrows() => Should.Throw<InvalidOperationException>(() => Run());
+            [Fact] public async Task ShouldlyThrowsAsync() => await Should.ThrowAsync<InvalidOperationException>(RunAsync);
+            [Fact] public void ShouldlyNotThrow() => Should.NotThrow(() => Run());
+            [Fact] public async Task ShouldlyNotThrowAsync() => await Should.NotThrowAsync(RunAsync);
+            [Fact] public void {|TEST001:NoAssertion|}() => Run();
+        }
+        """, references: [typeof(FactAttribute).Assembly, typeof(Assert).Assembly, typeof(Shouldly.Should).Assembly]);
+
     [Fact]
     public Task Does_not_treat_similarly_named_business_types_as_assertions() => V.VerifyAsync(Stubs + """
 
