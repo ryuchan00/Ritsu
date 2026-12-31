@@ -2,6 +2,13 @@
 
 English | [日本語](README.ja.md)
 
+[![NuGet](https://img.shields.io/nuget/v/Ritsu.Analyzers.svg)](https://www.nuget.org/packages/Ritsu.Analyzers)
+[![NuGet downloads](https://img.shields.io/nuget/dt/Ritsu.Analyzers.svg)](https://www.nuget.org/packages/Ritsu.Analyzers)
+[![CI](https://github.com/ryuchan00/Ritsu/actions/workflows/ci.yml/badge.svg)](https://github.com/ryuchan00/Ritsu/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+Article (in Japanese): [AI がやりがちな書き方を警告する C# の Roslyn Analyzer を作った](https://leokun0210.hatenablog.com/entry/2026/12/23/AI_%E3%81%8C%E3%82%84%E3%82%8A%E3%81%8C%E3%81%A1%E3%81%AA%E6%9B%B8%E3%81%8D%E6%96%B9%E3%82%92%E8%AD%A6%E5%91%8A%E3%81%99%E3%82%8B_C%23_%E3%81%AE_Roslyn_Analyzer_%E3%82%92%E4%BD%9C%E3%81%A3%E3%81%9F)
+
 Ritsu is a C# linter for **Unity clients and .NET game servers**. Its Roslyn analyzers flag problems at build time and suggest fixes in English or Japanese.
 
 | Where | Example | Diagnostic |
