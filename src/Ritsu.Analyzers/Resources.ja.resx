@@ -73,7 +73,7 @@
   <data name="ASYNC004Description" xml:space="preserve"><value>async ラムダの戻り値はデリゲートの型で決まります。Action、Action&lt;T&gt;、TimerCallback に渡すと async void になり、例外は呼び出し元が catch できない場所で再スローされます。イベントへの登録（+=）は報告しません。</value></data>
   <data name="ASYNC005Title" xml:space="preserve"><value>イベントハンドラー以外の async void メソッド</value></data>
   <data name="ASYNC005Message" xml:space="preserve"><value>{0} は async void のため、誰も await できず、中の例外は呼び出し元で catch できないので、プロセスを落とすか失われます。Task を返して await してください。</value></data>
-  <data name="ASYNC005Description" xml:space="preserve"><value>async void メソッドの例外は同期コンテキストかスレッドプールで再スローされ、呼び出し元は catch できません。イベントハンドラー（object, EventArgs）、override、インターフェイスの実装、MonoBehaviour のメソッドは報告しません。</value></data>
+  <data name="ASYNC005Description" xml:space="preserve"><value>async void メソッドの例外は同期コンテキストかスレッドプールで再スローされ、呼び出し元は catch できません。同じ型の中で += でイベントに登録したメソッド、イベントハンドラー（object, EventArgs）、override、インターフェイスの実装、MonoBehaviour のメソッド、ScriptableObject 派生型の OnEnable などの Unity メッセージは報告しません。</value></data>
   <data name="TIME009Title" xml:space="preserve"><value>DateTimeKind を指定していない</value></data>
   <data name="TIME009Message" xml:space="preserve"><value>{0} が作る DateTime の Kind は、入力次第か Unspecified になります。DateTimeKind.Utc（解析なら DateTimeStyles）を指定するか、DateTimeOffset を使ってください。</value></data>
   <data name="TIME009Description" xml:space="preserve"><value>Unspecified の値は、ToUniversalTime() ではローカル時刻、ToLocalTime() では UTC として扱われ、サーバーの時差分ずれます。</value></data>
