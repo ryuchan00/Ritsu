@@ -47,6 +47,10 @@ git fetch -q origin main
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || die "main is not the same as origin/main; pull or push first"
 ! git rev-parse -q --verify "refs/tags/v$version" >/dev/null || die "tag v$version already exists"
 
+# Read the Unshipped rules before changing any file, so that a failure here leaves the tree untouched.
+# The "d;" before "}" is for BSD (macOS) sed, which accepts only ";" or a newline after d.
+rules=$(sed '1{/^;/d;}' "$unshipped" | sed '/./,$!d')
+
 # perl -pi, not sed -i: GNU and BSD (macOS) sed take different -i arguments.
 # <Version>
 perl -pi -e "s|<Version>\Q$current\E</Version>|<Version>$version</Version>|" "$csproj"
@@ -62,7 +66,6 @@ for readme in "${readmes[@]}"; do
 done
 
 # Unshipped rules become a Shipped section. A release without new rules adds no section.
-rules=$(sed '1{/^;/d}' "$unshipped" | sed '/./,$!d')
 if [ -n "$rules" ]; then
   printf '\n## Release %s\n\n%s\n' "$version" "$rules" >> "$shipped"
   head -1 "$unshipped" > "$unshipped.tmp" && mv "$unshipped.tmp" "$unshipped"

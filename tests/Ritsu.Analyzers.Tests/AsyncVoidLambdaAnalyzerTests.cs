@@ -101,10 +101,13 @@ public class AsyncVoidLambdaAnalyzerTests
         }
         class C
         {
-            void M()
+            void M(Action parameter)
             {
                 X.callback = {|ASYNC004:async|} () => await Task.Yield();
                 X.delayCall -= {|ASYNC004:async|} () => await Task.Yield();
+                Action local = null;
+                local += {|ASYNC004:async|} () => await Task.Yield();
+                parameter += {|ASYNC004:async|} () => await Task.Yield();
             }
         }
         """);

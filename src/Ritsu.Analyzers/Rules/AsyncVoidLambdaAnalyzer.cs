@@ -73,6 +73,11 @@ public sealed class AsyncVoidLambdaAnalyzer : DiagnosticAnalyzer
             parent = parent.Parent;
         }
         return parent is IEventAssignmentOperation { Adds: true }
-            or ICompoundAssignmentOperation { OperatorKind: BinaryOperatorKind.Add, Target.Type.TypeKind: TypeKind.Delegate };
+            or ICompoundAssignmentOperation
+            {
+                OperatorKind: BinaryOperatorKind.Add,
+                Target: IFieldReferenceOperation or IPropertyReferenceOperation,
+                Target.Type.TypeKind: TypeKind.Delegate,
+            };
     }
 }

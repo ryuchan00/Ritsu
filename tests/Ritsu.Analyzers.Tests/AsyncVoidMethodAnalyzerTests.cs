@@ -133,13 +133,18 @@ public class AsyncVoidMethodAnalyzerTests
         }
         static class MasterDataMenu
         {
-            static void Open()
+            static void Open(Action parameter)
             {
                 X.callback = Refresh;
                 X.delayCall -= Poll;
+                Action local = null;
+                local += Save;
+                parameter += Load;
             }
             static async void {|ASYNC005:Refresh|}() => await Task.Yield();
             static async void {|ASYNC005:Poll|}() => await Task.Yield();
+            static async void {|ASYNC005:Save|}() => await Task.Yield();
+            static async void {|ASYNC005:Load|}() => await Task.Yield();
         }
         """);
 

@@ -123,11 +123,17 @@ public sealed class AsyncVoidMethodAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    // Unity's EditorApplication.delayCall and update are delegate fields, not events, so += on them is a subscription too.
+    // Unity's EditorApplication.delayCall and update are delegate fields, not events, so += on a delegate field or
+    // property is a subscription too. A local or a parameter is not: whoever wrote it can make it a Func<Task>.
     private static IOperation? AddedHandler(IOperation? assignment) => assignment switch
     {
         IEventAssignmentOperation { Adds: true } subscription => subscription.HandlerValue,
-        ICompoundAssignmentOperation { OperatorKind: BinaryOperatorKind.Add, Target.Type.TypeKind: TypeKind.Delegate } combination =>
+        ICompoundAssignmentOperation
+        {
+            OperatorKind: BinaryOperatorKind.Add,
+            Target: IFieldReferenceOperation or IPropertyReferenceOperation,
+            Target.Type.TypeKind: TypeKind.Delegate,
+        } combination =>
             combination.Value,
         _ => null,
     };
