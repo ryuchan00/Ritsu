@@ -51,6 +51,7 @@ dotnet_diagnostic.AI010.severity = warning
 dotnet_diagnostic.AI011.severity = warning
 dotnet_diagnostic.ASYNC002.severity = warning
 dotnet_diagnostic.ASYNC003.severity = warning
+dotnet_diagnostic.ASYNC004.severity = warning
 
 # Built-in .NET rules that Ritsu recommends instead of duplicating
 dotnet_diagnostic.CA2201.severity = warning

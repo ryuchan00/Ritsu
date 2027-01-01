@@ -68,6 +68,9 @@
   <data name="ASYNC003Title" xml:space="preserve"><value>CancellationToken is not passed on</value></data>
   <data name="ASYNC003Message" xml:space="preserve"><value>A CancellationToken ({0}) is available, but this call gets none. Pass {0}.</value></data>
   <data name="ASYNC003Description" xml:space="preserve"><value>Passing CancellationToken.None or default, or leaving out an optional token, cuts the chain of cancellation.</value></data>
+  <data name="ASYNC004Title" xml:space="preserve"><value>Async lambda runs as async void</value></data>
+  <data name="ASYNC004Message" xml:space="preserve"><value>This async lambda is passed as {0}, which returns void, so it runs as async void: nothing awaits it and an exception in it crashes the process or is lost. Pass a delegate that returns Task and await it (foreach with await, Task.WhenAll or Parallel.ForEachAsync).</value></data>
+  <data name="ASYNC004Description" xml:space="preserve"><value>The delegate type decides what an async lambda returns. Given Action, Action&lt;T&gt; or TimerCallback it becomes async void, and its exceptions are rethrown where no caller can catch them. Event handler subscriptions (+=) are not reported.</value></data>
   <data name="TIME009Title" xml:space="preserve"><value>DateTimeKind is not specified</value></data>
   <data name="TIME009Message" xml:space="preserve"><value>{0} creates a DateTime whose Kind depends on the input or is Unspecified. Pass DateTimeKind.Utc (or DateTimeStyles for parsing), or use DateTimeOffset.</value></data>
   <data name="TIME009Description" xml:space="preserve"><value>ToUniversalTime() treats an Unspecified value as local time and ToLocalTime() treats it as UTC, so the value shifts by the server's offset.</value></data>

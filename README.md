@@ -78,6 +78,7 @@ the build output can fix the code by itself.
 | ASYNC001 | Cancellation treated as normal completion | `if (ct.IsCancellationRequested) return;`, `catch (OperationCanceledException) { return; }`, UniTask `SuppressCancellationThrow()` |
 | ASYNC002 | An async method that cannot be cancelled | `async Task SaveAsync(Order o)` with no `CancellationToken` parameter and no token used inside |
 | ASYNC003 | A token is available but not passed on | `CancellationToken.None` or `default` passed, or an optional token left out, inside a method that has a `CancellationToken` |
+| ASYNC004 | An async lambda that runs as `async void` | `items.ForEach(async x => await SaveAsync(x))`, `Parallel.ForEach(items, async x => ...)`, `new Timer(async _ => ...)`, `Action a = async () => ...` (event `+=` is skipped; with UniTask, UNITY003 reports it) |
 | DB001 | A database call inside a loop (N+1) | `foreach (...) db.Users.First(...)`, `ids.Select(id => db.Users.Find(id))`, `SaveChanges` in a loop, ADO.NET `Execute*`, Dapper `Query*` |
 | LINQ001 | `First`/`Single`/`Last` that fail with "Sequence contains no elements" | `items.First(x => x.Id == id)`, `db.Users.SingleAsync(...)` (use `FirstOrDefault() ?? throw ...`) |
 | API001 | Random numbers outside the project's random class | `new Random()`, `Random.Shared`, `UnityEngine.Random.Range(...)` |

@@ -55,6 +55,7 @@ public class LocalizationTests
         IgnoredTryResultAnalyzer.Rule,
         CancellationTokenAnalyzer.MissingRule,
         CancellationTokenAnalyzer.NotForwardedRule,
+        AsyncVoidLambdaAnalyzer.Rule,
     };
 
     [Theory]

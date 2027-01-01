@@ -137,6 +137,9 @@ public static class DiagnosticIds
     /// <summary>CancellationToken.None or default is passed although a token is available.</summary>
     public const string CancellationTokenNotForwarded = "ASYNC003";
 
+    /// <summary>An async lambda or anonymous method passed as a void-returning delegate, so it runs as async void.</summary>
+    public const string AsyncVoidLambda = "ASYNC004";
+
     /// <summary>A database query or save inside a loop (N+1).</summary>
     public const string QueryInLoop = "DB001";
 

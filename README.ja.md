@@ -104,6 +104,7 @@ System.Console.WriteLine(itemId == 1001);
 | AI008 | `Try*` メソッドの結果を無視している | `dict.TryGetValue(k, out var v);`、`int.TryParse(s, out var n);`、`_ = q.TryDequeue(out var x);` |
 | ASYNC002 | キャンセルできない非同期メソッド | `CancellationToken` の引数が無く、中でもトークンを使っていない `async Task SaveAsync(Order o)` |
 | ASYNC003 | トークンがあるのに渡していない | `CancellationToken` を持つメソッドの中で、`CancellationToken.None` や `default` を渡す、または省略可能なトークンを省く |
+| ASYNC004 | `async void` になる async ラムダ | `items.ForEach(async x => await SaveAsync(x))`、`Parallel.ForEach(items, async x => ...)`、`new Timer(async _ => ...)`、`Action a = async () => ...`（イベントの `+=` は対象外。UniTask を参照していれば UNITY003 が報告する） |
 
 DB001 は EF Core（実行される `IQueryable` の `ToList`、`First`、`Any`、`Find` など、および `SaveChanges`）、
 ADO.NET のコマンド、Dapper を認識する。ループとみなすのは `for`/`foreach`/`while`/`do` の本体と条件式、
