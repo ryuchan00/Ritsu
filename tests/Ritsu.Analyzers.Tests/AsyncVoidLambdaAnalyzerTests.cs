@@ -72,6 +72,47 @@ public class AsyncVoidLambdaAnalyzerTests
         """);
 
     [Fact]
+    public Task Ignores_additions_to_a_delegate_field_or_property() => V.VerifyAsync("""
+        using System;
+        using System.Threading.Tasks;
+        static class EditorApplication
+        {
+            public static Action delayCall;
+            public static Action Update { get; set; }
+        }
+        class C
+        {
+            void M()
+            {
+                EditorApplication.delayCall += async () => await Task.Yield();
+                EditorApplication.Update += async () => await Task.Yield();
+            }
+        }
+        """);
+
+    [Fact]
+    public Task Reports_assignments_and_removals_from_a_delegate_field() => V.VerifyAsync("""
+        using System;
+        using System.Threading.Tasks;
+        static class X
+        {
+            public static Action callback;
+            public static Action delayCall;
+        }
+        class C
+        {
+            void M(Action parameter)
+            {
+                X.callback = {|ASYNC004:async|} () => await Task.Yield();
+                X.delayCall -= {|ASYNC004:async|} () => await Task.Yield();
+                Action local = null;
+                local += {|ASYNC004:async|} () => await Task.Yield();
+                parameter += {|ASYNC004:async|} () => await Task.Yield();
+            }
+        }
+        """);
+
+    [Fact]
     public Task Ignores_task_returning_and_synchronous_lambdas() => V.VerifyAsync("""
         using System;
         using System.Collections.Generic;
