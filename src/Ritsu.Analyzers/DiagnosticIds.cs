@@ -140,6 +140,9 @@ public static class DiagnosticIds
     /// <summary>An async lambda or anonymous method passed as a void-returning delegate, so it runs as async void.</summary>
     public const string AsyncVoidLambda = "ASYNC004";
 
+    /// <summary>An async void method that is not an event handler, override, interface implementation or MonoBehaviour method.</summary>
+    public const string AsyncVoidMethod = "ASYNC005";
+
     /// <summary>A database query or save inside a loop (N+1).</summary>
     public const string QueryInLoop = "DB001";
 
