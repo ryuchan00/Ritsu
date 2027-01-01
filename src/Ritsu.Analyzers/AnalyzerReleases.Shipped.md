@@ -102,3 +102,11 @@ PERF002 | Performance | Warning | ForEachCharArrayAnalyzer
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 ASYNC004 | Reliability | Warning | AsyncVoidLambdaAnalyzer
+
+## Release 0.10.0
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+ASYNC005 | Reliability | Warning | AsyncVoidMethodAnalyzer
