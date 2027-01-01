@@ -34,24 +34,29 @@ done
 current=$(sed -n 's|.*<Version>\(.*\)</Version>.*|\1|p' "$csproj")
 [ -n "$current" ] || die "no <Version> in $csproj"
 [ "$current" != "$version" ] || die "$csproj is already $version"
-newest=$(printf '%s\n%s\n' "$current" "$version" | sort -V | tail -1)
-[ "$newest" = "$version" ] || die "$version is older than the current $current"
+# Compare as numbers, part by part; sort -V is not in every sort.
+IFS=. read -r c1 c2 c3 <<<"$current"
+IFS=. read -r v1 v2 v3 <<<"$version"
+if (( v1 < c1 || (v1 == c1 && (v2 < c2 || (v2 == c2 && v3 < c3))) )); then
+  die "$version is older than the current $current"
+fi
 
 [ "$(git branch --show-current)" = main ] || die "run it on main"
-git diff --quiet && git diff --cached --quiet || die "commit or stash the tracked changes first"
+{ git diff --quiet && git diff --cached --quiet; } || die "commit or stash the tracked changes first"
 git fetch -q origin main
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || die "main is not the same as origin/main; pull or push first"
 ! git rev-parse -q --verify "refs/tags/v$version" >/dev/null || die "tag v$version already exists"
 
+# perl -pi, not sed -i: GNU and BSD (macOS) sed take different -i arguments.
 # <Version>
-sed -i "s|<Version>$current</Version>|<Version>$version</Version>|" "$csproj"
+perl -pi -e "s|<Version>\Q$current\E</Version>|<Version>$version</Version>|" "$csproj"
 
 # Only the pinned install lines, so that other numbers in the READMEs stay as they are.
 for readme in "${readmes[@]}"; do
-  sed -i \
-    -e "s|--version $current\b|--version $version|g" \
-    -e "s|Version=\"$current\"|Version=\"$version\"|g" \
-    -e "s|diff-action@v$current\b|diff-action@v$version|g" \
+  perl -pi \
+    -e "s|--version \Q$current\E\b|--version $version|g;" \
+    -e "s|Version=\"\Q$current\E\"|Version=\"$version\"|g;" \
+    -e "s|diff-action\@v\Q$current\E\b|diff-action\@v$version|g;" \
     "$readme"
   grep -q "$version" "$readme" || die "$readme has no pinned version $current to update"
 done
