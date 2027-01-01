@@ -22,15 +22,18 @@ namespace Ritsu.Analyzers.Rules;
 ///   await SaveAsync();
 ///
 /// Not reported:
-///   a method subscribed to an event with += in the same type, its nested types included
+///   a method subscribed with += to an event, or to a delegate-typed field or property such as Unity's
+///       EditorApplication.delayCall, in the same type, its nested types included
 ///       event handlers are the one sanctioned use of async void, and returning Task breaks the +=.
 ///       A subscription from any other type, the containing type included, is not seen,
 ///       so such a method is still reported.
 ///   async void OnClick(object sender, EventArgs e)   a designer-wired handler is never subscribed in code
-///   override, or an interface implementation         the signature is fixed by someone else
+///   override, an interface implementation, or the implementation of a partial method
+///                                                    the signature is fixed by someone else
 ///   methods of a UnityEngine.MonoBehaviour subclass  Unity's synchronization context logs the exception
 ///   Unity messages (OnEnable, OnGUI, ...) of a UnityEngine.ScriptableObject subclass, such as
-///       EditorWindow or Editor; other methods of those types are still reported
+///       EditorWindow or Editor, and OnWizardCreate and the like of a UnityEditor.ScriptableWizard subclass;
+///       other methods of those types are still reported
 ///   local functions                                  they are not members of the type
 ///   any code in a project that references UniTask, where UNITY003 reports every async void method
 /// ASYNC004 reports async lambdas that become async void.
@@ -44,7 +47,10 @@ public sealed class AsyncVoidMethodAnalyzer : DiagnosticAnalyzer
     private static readonly ImmutableHashSet<string> ScriptableObjectMessages = ImmutableHashSet.Create(
         "Awake", "OnEnable", "OnDisable", "OnDestroy", "OnValidate", "Reset", "CreateGUI", "OnGUI", "Update",
         "OnFocus", "OnLostFocus", "OnInspectorUpdate", "OnSelectionChange", "OnHierarchyChange", "OnProjectChange",
-        "OnSceneGUI");
+        "OnSceneGUI", "OnBecameVisible", "OnBecameInvisible", "OnDidOpenScene");
+
+    private static readonly ImmutableHashSet<string> ScriptableWizardMessages = ImmutableHashSet.Create(
+        "OnWizardCreate", "OnWizardUpdate", "OnWizardOtherButton");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 
@@ -60,6 +66,7 @@ public sealed class AsyncVoidMethodAnalyzer : DiagnosticAnalyzer
             var eventArgs = compilation.GetTypeByMetadataName("System.EventArgs");
             var monoBehaviour = compilation.GetTypeByMetadataName("UnityEngine.MonoBehaviour");
             var scriptableObject = compilation.GetTypeByMetadataName("UnityEngine.ScriptableObject");
+            var scriptableWizard = compilation.GetTypeByMetadataName("UnityEditor.ScriptableWizard");
 
             start.RegisterSyntaxNodeAction(ctx =>
             {
@@ -67,7 +74,7 @@ public sealed class AsyncVoidMethodAnalyzer : DiagnosticAnalyzer
                 if (!declaration.Modifiers.Any(SyntaxKind.AsyncKeyword)
                     || declaration.ReturnType is not PredefinedTypeSyntax { Keyword.RawKind: (int)SyntaxKind.VoidKeyword }) return;
                 if (ctx.SemanticModel.GetDeclaredSymbol(declaration, ctx.CancellationToken) is not { } method) return;
-                if (IsAllowed(method, eventArgs, monoBehaviour, scriptableObject)) return;
+                if (IsAllowed(method, eventArgs, monoBehaviour, scriptableObject, scriptableWizard)) return;
                 if (IsSubscribedInContainingType(method, ctx.SemanticModel, ctx.CancellationToken)) return;
                 ctx.ReportDiagnostic(Diagnostic.Create(Rule, declaration.Identifier.GetLocation(), method.Name));
             }, SyntaxKind.MethodDeclaration);
@@ -88,9 +95,9 @@ public sealed class AsyncVoidMethodAnalyzer : DiagnosticAnalyzer
             {
                 if (HandlerName(assignment.Right) != method.Name) continue;
                 if (!sameFile
-                    || (model.GetOperation(assignment, cancellationToken) is IEventAssignmentOperation subscription
-                        && SymbolEqualityComparer.Default.Equals(
-                            SubscribedMethod(subscription.HandlerValue)?.OriginalDefinition, method.OriginalDefinition)))
+                    || SymbolEqualityComparer.Default.Equals(
+                        SubscribedMethod(AddedHandler(model.GetOperation(assignment, cancellationToken)))?.OriginalDefinition,
+                        method.OriginalDefinition))
                 {
                     return true;
                 }
@@ -116,7 +123,16 @@ public sealed class AsyncVoidMethodAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    private static IMethodSymbol? SubscribedMethod(IOperation handler)
+    // Unity's EditorApplication.delayCall and update are delegate fields, not events, so += on them is a subscription too.
+    private static IOperation? AddedHandler(IOperation? assignment) => assignment switch
+    {
+        IEventAssignmentOperation { Adds: true } subscription => subscription.HandlerValue,
+        ICompoundAssignmentOperation { OperatorKind: BinaryOperatorKind.Add, Target.Type.TypeKind: TypeKind.Delegate } combination =>
+            combination.Value,
+        _ => null,
+    };
+
+    private static IMethodSymbol? SubscribedMethod(IOperation? handler)
     {
         while (true)
         {
@@ -131,12 +147,18 @@ public sealed class AsyncVoidMethodAnalyzer : DiagnosticAnalyzer
     }
 
     private static bool IsAllowed(
-        IMethodSymbol method, INamedTypeSymbol? eventArgs, INamedTypeSymbol? monoBehaviour, INamedTypeSymbol? scriptableObject) =>
+        IMethodSymbol method,
+        INamedTypeSymbol? eventArgs,
+        INamedTypeSymbol? monoBehaviour,
+        INamedTypeSymbol? scriptableObject,
+        INamedTypeSymbol? scriptableWizard) =>
         IsEventHandlerShape(method, eventArgs)
         || method.IsOverride
         || ImplementsInterfaceMember(method)
+        || method.PartialDefinitionPart is not null
         || DerivesFrom(method.ContainingType, monoBehaviour)
-        || (ScriptableObjectMessages.Contains(method.Name) && DerivesFrom(method.ContainingType, scriptableObject));
+        || (ScriptableObjectMessages.Contains(method.Name) && DerivesFrom(method.ContainingType, scriptableObject))
+        || (ScriptableWizardMessages.Contains(method.Name) && DerivesFrom(method.ContainingType, scriptableWizard));
 
     private static bool IsEventHandlerShape(IMethodSymbol method, INamedTypeSymbol? eventArgs) =>
         method.Parameters.Length == 2

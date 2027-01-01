@@ -24,6 +24,8 @@ namespace Ritsu.Analyzers.Rules;
 ///
 /// Not reported:
 ///   button.Clicked += async (s, e) => ...   event handlers are the one sanctioned use of async void
+///   EditorApplication.delayCall += async () => ...
+///                                           += to a delegate-typed field or property subscribes the same way
 ///   Task.Run(async () => ...)               the lambda is a Func&lt;Task&gt;
 ///   any code in a project that references UniTask, where UNITY003 reports every async void lambda
 /// </summary>
@@ -59,7 +61,10 @@ public sealed class AsyncVoidLambdaAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    /// <summary>x.Clicked += async (s, e) => ..., also through a cast or new EventHandler(...).</summary>
+    /// <summary>
+    /// x.Clicked += async (s, e) => ... to an event or a delegate-typed field or property,
+    /// also through a cast or new EventHandler(...).
+    /// </summary>
     private static bool IsEventSubscription(IOperation op)
     {
         var parent = op.Parent;
@@ -67,6 +72,7 @@ public sealed class AsyncVoidLambdaAnalyzer : DiagnosticAnalyzer
         {
             parent = parent.Parent;
         }
-        return parent is IEventAssignmentOperation { Adds: true };
+        return parent is IEventAssignmentOperation { Adds: true }
+            or ICompoundAssignmentOperation { OperatorKind: BinaryOperatorKind.Add, Target.Type.TypeKind: TypeKind.Delegate };
     }
 }

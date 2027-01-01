@@ -101,6 +101,48 @@ public class AsyncVoidMethodAnalyzerTests
         }
         """);
 
+    [Fact]
+    public Task Ignores_methods_added_to_a_delegate_field_or_property() => V.VerifyAsync("""
+        using System;
+        using System.Threading.Tasks;
+        static class EditorApplication
+        {
+            public static Action delayCall;
+            public static Action Update { get; set; }
+        }
+        static class MasterDataMenu
+        {
+            static void Open()
+            {
+                EditorApplication.delayCall += Refresh;
+                EditorApplication.Update += Poll;
+            }
+            static async void Refresh() => await Task.Yield();
+            static async void Poll() => await Task.Yield();
+        }
+        """);
+
+    [Fact]
+    public Task Reports_methods_assigned_or_removed_from_a_delegate_field() => V.VerifyAsync("""
+        using System;
+        using System.Threading.Tasks;
+        static class X
+        {
+            public static Action callback;
+            public static Action delayCall;
+        }
+        static class MasterDataMenu
+        {
+            static void Open()
+            {
+                X.callback = Refresh;
+                X.delayCall -= Poll;
+            }
+            static async void {|ASYNC005:Refresh|}() => await Task.Yield();
+            static async void {|ASYNC005:Poll|}() => await Task.Yield();
+        }
+        """);
+
     // Subscriptions in the method's own type count, its nested types included; the containing type and other types do not.
     [Fact]
     public Task Sees_subscriptions_in_the_same_type_only() => V.VerifyAsync("""
@@ -178,6 +220,20 @@ public class AsyncVoidMethodAnalyzerTests
         """);
 
     [Fact]
+    public Task Ignores_partial_method_implementations() => V.VerifyAsync("""
+        using System.Threading.Tasks;
+        partial class ShopViewModel
+        {
+            partial void OnItemIdChanged(int value);
+        }
+        partial class ShopViewModel
+        {
+            async partial void OnItemIdChanged(int value) => await Task.Yield();
+            async void {|ASYNC005:SaveAsync|}() => await Task.Yield();
+        }
+        """);
+
+    [Fact]
     public Task Ignores_MonoBehaviour_methods() => V.VerifyAsync("""
         using System.Threading.Tasks;
         namespace UnityEngine { public class MonoBehaviour { } }
@@ -204,6 +260,30 @@ public class AsyncVoidMethodAnalyzerTests
         class Plain
         {
             async void {|ASYNC005:OnEnable|}() => await Task.Yield();
+        }
+        """);
+
+    [Fact]
+    public Task Ignores_visibility_and_wizard_messages() => V.VerifyAsync("""
+        using System.Threading.Tasks;
+        namespace UnityEngine { public class ScriptableObject { } }
+        namespace UnityEditor
+        {
+            public class EditorWindow : UnityEngine.ScriptableObject { }
+            public class ScriptableWizard : EditorWindow { }
+        }
+        class MasterDataWindow : UnityEditor.EditorWindow
+        {
+            async void OnBecameVisible() => await Task.Yield();
+            async void {|ASYNC005:OnWizardCreate|}() => await Task.Yield();
+        }
+        class CreateItemWizard : UnityEditor.ScriptableWizard
+        {
+            async void OnWizardCreate() => await Task.Yield();
+        }
+        class Settings : UnityEngine.ScriptableObject
+        {
+            async void {|ASYNC005:OnWizardCreate|}() => await Task.Yield();
         }
         """);
 
