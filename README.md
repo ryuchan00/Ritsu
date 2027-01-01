@@ -28,7 +28,7 @@ Create a disposable console project and install [Ritsu.Analyzers](https://www.nu
 ```sh
 dotnet new console -n TryRitsu
 cd TryRitsu
-dotnet add package Ritsu.Analyzers --version 0.8.0
+dotnet add package Ritsu.Analyzers --version 0.9.0
 ```
 
 Replace the contents of the new `Program.cs` with the following code, then run `dotnet build`. The build succeeds with **HC001** on the hardcoded item ID. On an existing project, start by [checking only changed lines](#using-it-in-ci).
@@ -182,7 +182,7 @@ dotnet_diagnostic.CA2016.severity = warning   # forward the CancellationToken pa
 ```xml
 <!-- For example in Directory.Build.props, to cover every project -->
 <ItemGroup>
-  <PackageReference Include="Ritsu.Analyzers" Version="0.8.0" PrivateAssets="all" />
+  <PackageReference Include="Ritsu.Analyzers" Version="0.9.0" PrivateAssets="all" />
 </ItemGroup>
 ```
 
@@ -224,7 +224,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - uses: ryuchan00/Ritsu/diff-action@v0.8.0
+      - uses: ryuchan00/Ritsu/diff-action@v0.9.0
         with:
           build-command: dotnet build MyApp.sln --no-incremental
 ```
@@ -236,7 +236,7 @@ set to error in `.editorconfig` stop the pull request. A rule set to error also 
 old error on an unchanged line stops it too. Set a rule to error only after its old hits are fixed.
 
 ```yaml
-      - uses: ryuchan00/Ritsu/diff-action@v0.8.0
+      - uses: ryuchan00/Ritsu/diff-action@v0.9.0
         with:
           build-command: dotnet build MyApp.sln --no-incremental
           fail-on: error

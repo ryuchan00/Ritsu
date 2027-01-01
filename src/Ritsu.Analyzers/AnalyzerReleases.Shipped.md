@@ -94,3 +94,11 @@ TEST003 | Reliability | Warning | SleepInTestAnalyzer
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 PERF002 | Performance | Warning | ForEachCharArrayAnalyzer
+
+## Release 0.9.0
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+ASYNC004 | Reliability | Warning | AsyncVoidLambdaAnalyzer
