@@ -1,7 +1,9 @@
-using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Threading;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 
@@ -20,9 +22,9 @@ namespace Ritsu.Analyzers.Rules;
 ///   await SaveAsync();
 ///
 /// Not reported:
-///   a method subscribed to an event with += in the same type
+///   a method subscribed to an event with += in the same type, its nested types included
 ///       event handlers are the one sanctioned use of async void, and returning Task breaks the +=.
-///       A subscription from another type, including a nested or containing type, is not seen,
+///       A subscription from any other type, the containing type included, is not seen,
 ///       so such a method is still reported.
 ///   async void OnClick(object sender, EventArgs e)   a designer-wired handler is never subscribed in code
 ///   override, or an interface implementation         the signature is fixed by someone else
@@ -59,38 +61,59 @@ public sealed class AsyncVoidMethodAnalyzer : DiagnosticAnalyzer
             var monoBehaviour = compilation.GetTypeByMetadataName("UnityEngine.MonoBehaviour");
             var scriptableObject = compilation.GetTypeByMetadataName("UnityEngine.ScriptableObject");
 
-            start.RegisterSymbolStartAction(typeStart =>
+            start.RegisterSyntaxNodeAction(ctx =>
             {
-                // Operation actions registered here see only the type's own member bodies, not those
-                // of its nested types, so each type pairs its own methods with its own subscriptions.
-                var candidates = ((INamedTypeSymbol)typeStart.Symbol).GetMembers().OfType<IMethodSymbol>()
-                    .Where(method => method.IsAsync && method.ReturnsVoid)
-                    .Where(method => !IsAllowed(method, eventArgs, monoBehaviour, scriptableObject))
-                    .ToList();
-                if (candidates.Count == 0) return;
-
-                var subscribed = new ConcurrentDictionary<IMethodSymbol, byte>(SymbolEqualityComparer.Default);
-                typeStart.RegisterOperationAction(ctx =>
-                {
-                    var assignment = (IEventAssignmentOperation)ctx.Operation;
-                    if (assignment.Adds && SubscribedMethod(assignment.HandlerValue) is { } method)
-                    {
-                        subscribed.TryAdd(method.OriginalDefinition, 0);
-                    }
-                }, OperationKind.EventAssignment);
-
-                typeStart.RegisterSymbolEndAction(ctx =>
-                {
-                    foreach (var method in candidates.Where(m => !subscribed.ContainsKey(m)))
-                    {
-                        foreach (var location in method.Locations)
-                        {
-                            ctx.ReportDiagnostic(Diagnostic.Create(Rule, location, method.Name));
-                        }
-                    }
-                });
-            }, SymbolKind.NamedType);
+                var declaration = (MethodDeclarationSyntax)ctx.Node;
+                if (!declaration.Modifiers.Any(SyntaxKind.AsyncKeyword)
+                    || declaration.ReturnType is not PredefinedTypeSyntax { Keyword.RawKind: (int)SyntaxKind.VoidKeyword }) return;
+                if (ctx.SemanticModel.GetDeclaredSymbol(declaration, ctx.CancellationToken) is not { } method) return;
+                if (IsAllowed(method, eventArgs, monoBehaviour, scriptableObject)) return;
+                if (IsSubscribedInContainingType(method, ctx.SemanticModel, ctx.CancellationToken)) return;
+                ctx.ReportDiagnostic(Diagnostic.Create(Rule, declaration.Identifier.GetLocation(), method.Name));
+            }, SyntaxKind.MethodDeclaration);
         });
+    }
+
+    // Async void methods are rare, so only they pay for this walk: a syntax scan for "+= Name" in every
+    // declaration of the containing type, nested types included, and the semantic model only on a match.
+    // The model covers the method's own file; in another file of a partial type a "+= Name" counts as is.
+    private static bool IsSubscribedInContainingType(IMethodSymbol method, SemanticModel model, CancellationToken cancellationToken)
+    {
+        foreach (var reference in method.ContainingType.DeclaringSyntaxReferences)
+        {
+            var sameFile = reference.SyntaxTree == model.SyntaxTree;
+            foreach (var assignment in reference.GetSyntax(cancellationToken).DescendantNodes()
+                         .Where(node => node.IsKind(SyntaxKind.AddAssignmentExpression))
+                         .Cast<AssignmentExpressionSyntax>())
+            {
+                if (HandlerName(assignment.Right) != method.Name) continue;
+                if (!sameFile
+                    || (model.GetOperation(assignment, cancellationToken) is IEventAssignmentOperation subscription
+                        && SymbolEqualityComparer.Default.Equals(
+                            SubscribedMethod(subscription.HandlerValue)?.OriginalDefinition, method.OriginalDefinition)))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static string? HandlerName(ExpressionSyntax handler)
+    {
+        while (true)
+        {
+            switch (handler)
+            {
+                case ParenthesizedExpressionSyntax parenthesized: handler = parenthesized.Expression; break;
+                case CastExpressionSyntax cast: handler = cast.Expression; break;
+                case BaseObjectCreationExpressionSyntax { ArgumentList.Arguments.Count: 1 } creation:
+                    handler = creation.ArgumentList.Arguments[0].Expression; break;
+                case MemberAccessExpressionSyntax memberAccess: return memberAccess.Name.Identifier.ValueText;
+                case SimpleNameSyntax name: return name.Identifier.ValueText;
+                default: return null;
+            }
+        }
     }
 
     private static IMethodSymbol? SubscribedMethod(IOperation handler)

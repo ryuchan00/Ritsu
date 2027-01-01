@@ -60,6 +60,7 @@ public class AsyncVoidMethodAnalyzerTests
             public event Action<int> Finished;
             public event Action<int> Scored;
             public event Action<int> Paused;
+            public event Action<int> Resumed;
         }
         class ResultPresenter
         {
@@ -69,11 +70,13 @@ public class AsyncVoidMethodAnalyzerTests
                 b.Finished += OnFinished;
                 b.Scored += new Action<int>(OnScored);
                 b.Paused += this.OnPaused;
+                b.Resumed += ((Action<int>)OnResumed);
             }
             async void OnStarted() => await Task.Yield();
             async void OnFinished(int score) => await Task.Yield();
             async void OnScored(int score) => await Task.Yield();
             async void OnPaused(int score) => await Task.Yield();
+            async void OnResumed(int score) => await Task.Yield();
         }
         """);
 
@@ -82,20 +85,23 @@ public class AsyncVoidMethodAnalyzerTests
         using System;
         using System.Threading.Tasks;
         class Battle { public event Action<int> Finished; }
+        class Logger { public void OnLogged(int score) { } }
         class ResultPresenter
         {
-            public ResultPresenter(Battle b)
+            public ResultPresenter(Battle b, Logger logger)
             {
                 Action<int> a = OnAssigned;
                 b.Finished -= OnRemoved;
+                b.Finished += logger.OnLogged;
             }
             async void {|ASYNC005:OnAssigned|}(int score) => await Task.Yield();
             async void {|ASYNC005:OnRemoved|}(int score) => await Task.Yield();
+            async void {|ASYNC005:OnLogged|}(int score) => await Task.Yield();
             async void {|ASYNC005:OnNothing|}(int score) => await Task.Yield();
         }
         """);
 
-    // Only subscriptions in the method's own type count: the nested and containing types are other types.
+    // Subscriptions in the method's own type count, its nested types included; the containing type and other types do not.
     [Fact]
     public Task Sees_subscriptions_in_the_same_type_only() => V.VerifyAsync("""
         using System;
@@ -104,7 +110,7 @@ public class AsyncVoidMethodAnalyzerTests
         class Outer
         {
             Outer(Battle b) => b.Finished += Inner.OnFromOuter;
-            async void {|ASYNC005:OnFromInner|}(int score) => await Task.Yield();
+            async void OnFromInner(int score) => await Task.Yield();
             internal class Inner
             {
                 Inner(Battle b, Outer o)
@@ -122,6 +128,32 @@ public class AsyncVoidMethodAnalyzerTests
             Other(Battle b) => b.Finished += Outer.Inner.OnFromOther;
         }
         """);
+
+    [Fact]
+    public Task Sees_subscriptions_in_other_files_of_a_partial_type()
+    {
+        var test = new CSharpAnalyzerTest<AsyncVoidMethodAnalyzer, DefaultVerifier>
+        {
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
+        };
+        test.TestState.Sources.Add("""
+            using System;
+            class Battle { public event Action<int> Finished; }
+            partial class ResultPresenter
+            {
+                ResultPresenter(Battle b) => b.Finished += OnFinished;
+            }
+            """);
+        test.TestState.Sources.Add("""
+            using System.Threading.Tasks;
+            partial class ResultPresenter
+            {
+                async void OnFinished(int score) => await Task.Yield();
+                async void {|ASYNC005:OnNothing|}(int score) => await Task.Yield();
+            }
+            """);
+        return test.RunAsync();
+    }
 
     [Fact]
     public Task Ignores_overrides() => V.VerifyAsync("""
